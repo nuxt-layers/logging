@@ -10,7 +10,7 @@ export function createLogging(options) {
     options = { ...options };
     const localSink = options.localSink;
     const store = options.diagnosticStore;
-    if (options.fixtureMode && process.env.NODE_ENV === 'production')
+    if (options.fixtureMode && globalThis.process?.env?.NODE_ENV === 'production')
         throw new Error('LOG_FIXTURE_FORBIDDEN');
     if (!store && options.fixtureMode !== true)
         throw new Error('LOG_STORE_REQUIRED');
