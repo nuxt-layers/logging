@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "artefact": "logging",
+  "requirements": [
+    {
+      "id": "diagnostic-persistence",
+      "kind": "database",
+      "port": "diagnosticStore",
+      "contract": "CONTRACT.md",
+      "compatibility": "PostgreSQL 18 via a pg-compatible pool; Logging-owned schema and transactional diagnostic/lifecycle persistence",
+      "optional": false,
+      "failureBehavior": "Reject operational composition without a store; report uncertain writes without claiming success."
+    }
+  ]
+}

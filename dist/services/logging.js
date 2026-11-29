@@ -10,6 +10,10 @@ export function createLogging(options) {
     options = { ...options };
     const localSink = options.localSink;
     const store = options.diagnosticStore;
+    if (options.fixtureMode && globalThis.process?.env?.NODE_ENV === 'production')
+        throw new Error('LOG_FIXTURE_FORBIDDEN');
+    if (!store && options.fixtureMode !== true)
+        throw new Error('LOG_STORE_REQUIRED');
     if (store && options.lifecycleJournal && store !== options.lifecycleJournal)
         throw new Error('LOG_INVALID_CONFIG');
     const journal = store ?? options.lifecycleJournal;
@@ -329,6 +333,30 @@ export function createLogging(options) {
         }
         catch {
             return { status: 'unavailable', records: [] };
+        }
+    }
+    async function readSources(event, scope) {
+        if (!plain(scope) || !fields(scope, ['tenantId']) || !token(scope.tenantId))
+            return { status: 'rejected', sources: [] };
+        try {
+            const caller = await options.resolveCaller(event);
+            if (!caller || caller.tenantId !== scope.tenantId)
+                return { status: 'rejected', sources: [] };
+            const sources = [];
+            for (const source of [...new Set([...floors.values()].map(r => r.source))].sort()) {
+                const resource = { tenantId: scope.tenantId, source };
+                if (await authorised(event, 'logging.read', resource) && await policy(scope.tenantId, source))
+                    sources.push(source);
+            }
+            if (closing || closed)
+                return { status: 'unavailable', sources: [] };
+            for (const source of sources)
+                if (!await authorised(event, 'logging.read', { tenantId: scope.tenantId, source }))
+                    return { status: 'rejected', sources: [] };
+            return { status: 'completed', sources };
+        }
+        catch {
+            return { status: 'unavailable', sources: [] };
         }
     }
     async function readEffectivePolicy(event, scope) {
@@ -982,5 +1010,5 @@ export function createLogging(options) {
                 clearTimeout(timer);
         }
     }
-    return { recoverDelivery, maintainRetirement, journalHealth, runProviderLifecycle, changePolicy, maintainJournal, maintainRetention, relayLifecycle, submit, readDiagnostics, readDeliveryState, readEffectivePolicy, readPipelineHealth, exportDiagnostics, eraseDiagnostic: (event, target, requestId) => changeLocalRecord(event, 'erase', target, requestId), restrictDiagnostic: (event, target, requestId) => changeLocalRecord(event, 'restrict', target, requestId), hostHealth: () => ({ state: closed || quarantined.size ? 'degraded' : (busy || lifecycleBusy || relayBusy) ? 'busy' : 'unknown', lastDelivery, drops, uncertain, sinkObservationFailures, buffered: rows.length, intake: { ...intake }, activeIntake: busy ? 1 : 0, activeAgeMs: activeSince === null ? null : Math.max(0, performance.now() - activeSince), retainedProcessLocal: rows.length, storage: store ? 'durable' : 'process-local', quarantined: [...quarantined] }), close, shutdown };
+    return { readSources, recoverDelivery, maintainRetirement, journalHealth, runProviderLifecycle, changePolicy, maintainJournal, maintainRetention, relayLifecycle, submit, readDiagnostics, readDeliveryState, readEffectivePolicy, readPipelineHealth, exportDiagnostics, eraseDiagnostic: (event, target, requestId) => changeLocalRecord(event, 'erase', target, requestId), restrictDiagnostic: (event, target, requestId) => changeLocalRecord(event, 'restrict', target, requestId), hostHealth: () => ({ state: closed || quarantined.size ? 'degraded' : (busy || lifecycleBusy || relayBusy) ? 'busy' : 'unknown', lastDelivery, drops, uncertain, sinkObservationFailures, buffered: rows.length, intake: { ...intake }, activeIntake: busy ? 1 : 0, activeAgeMs: activeSince === null ? null : Math.max(0, performance.now() - activeSince), retainedProcessLocal: rows.length, storage: store ? 'durable' : 'process-local', quarantined: [...quarantined] }), close, shutdown };
 }

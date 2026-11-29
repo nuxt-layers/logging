@@ -19,7 +19,11 @@
       "default": "./src/adapters/sqlite-lifecycle.mjs"
     },
     "./messages/en-GB": "./i18n/locales/en-GB.json",
-    "./presentation-source": "./app/components/LoggingAdminPanel.vue"
+    "./presentation-source": "./app/components/LoggingAdminPanel.vue",
+    "./postgres": {
+      "types": "./src/adapters/postgres.d.mts",
+      "default": "./src/adapters/postgres.mjs"
+    }
   },
   "scripts": {
     "test": "pnpm run build && node --test tests/unit/*.test.ts tests/integration/*.test.ts",
@@ -32,10 +36,14 @@
     "typescript": "6.0.3"
   },
   "peerDependencies": {
-    "nuxt": "^4.6.4"
+    "nuxt": "^4.6.4",
+    "@nuxt/ui": "^4.0.0"
   },
   "peerDependenciesMeta": {
     "nuxt": {
+      "optional": true
+    },
+    "@nuxt/ui": {
       "optional": true
     }
   }

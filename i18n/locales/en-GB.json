@@ -66,6 +66,14 @@
     "deliveryRecovery": "Protected delivery recovery",
     "retryDelivery": "Retry explicit refusal",
     "reconcileDelivery": "Reconcile uncertain delivery",
-    "executeRecovery": "Submit recovery request"
+    "executeRecovery": "Submit recovery request",
+    "chooseSource": "Choose an authorised source",
+    "sourcesUnavailable": "Authorised sources could not be loaded.",
+    "receiptTime": "Receipt time",
+    "deliveryStatus": "Delivery status",
+    "attempts": "Attempts",
+    "purpose": "Purpose",
+    "sampleEvery": "Sample every",
+    "policyRevision": "Policy revision"
   }
 }

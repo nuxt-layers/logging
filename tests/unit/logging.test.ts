@@ -5,7 +5,7 @@ const stamp='2026-11-26T00:00:00Z'
 const event={tenantId:'a',subjectId:'service',assurance:null,source:'worker'}
 const diagnostic: Diagnostic={version:1,code:'worker.done',severity:'info',occurrenceTime:stamp,attributes:{latency:3}}
 function setup(overrides:Partial<Options<typeof event>>={}) {
- return createLogging({resolveCaller:async e=>e,resolveProducer:async e=>e,decide:async()=>({allowed:true,reason:'test'}),now:()=>({instant:stamp,quality:'unknown'}),localSink:{write:async()=> 'delivered'},rules:[{source:'worker',code:'worker.done',purpose:'diagnostics',attributes:['latency']}],policyRevision:'v1',retentionMs:1000,...overrides})
+ return createLogging({fixtureMode:true,resolveCaller:async e=>e,resolveProducer:async e=>e,decide:async()=>({allowed:true,reason:'test'}),now:()=>({instant:stamp,quality:'unknown'}),localSink:{write:async()=> 'delivered'},rules:[{source:'worker',code:'worker.done',purpose:'diagnostics',attributes:['latency']}],policyRevision:'v1',retentionMs:1000,...overrides})
 }
 test('accepts and isolates local reads',async()=>{
  const service=setup()

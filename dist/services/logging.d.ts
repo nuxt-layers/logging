@@ -1,5 +1,11 @@
 import type { Options, Delivery, Diagnostic, Receipt, DiagnosticQuery, Policy, LifecycleTarget, LifecycleResult, ExportResult, LifecyclePublisher, ProviderLifecycleRequest, ProviderLifecycleResult, PolicyChange, PolicyChangeResult, DeliveryRecoveryRequest, DeliveryRecoveryResult } from '../contracts/types.ts';
 export declare function createLogging<E>(options: Options<E>): {
+    readSources: (event: E, scope: {
+        tenantId: string;
+    }) => Promise<{
+        status: "completed" | "rejected" | "unavailable";
+        sources: string[];
+    }>;
     recoverDelivery: (event: E, input: DeliveryRecoveryRequest) => Promise<DeliveryRecoveryResult>;
     maintainRetirement: (limit?: number) => Promise<{
         status: "unavailable";
