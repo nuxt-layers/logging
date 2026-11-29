@@ -36,10 +36,14 @@
     "typescript": "6.0.3"
   },
   "peerDependencies": {
-    "nuxt": "^4.6.4"
+    "nuxt": "^4.6.4",
+    "@nuxt/ui": "^4.0.0"
   },
   "peerDependenciesMeta": {
     "nuxt": {
+      "optional": true
+    },
+    "@nuxt/ui": {
       "optional": true
     }
   }
