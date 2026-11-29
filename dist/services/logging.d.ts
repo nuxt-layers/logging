@@ -3,7 +3,7 @@ export declare function createLogging<E>(options: Options<E>): {
     readSources: (event: E, scope: {
         tenantId: string;
     }) => Promise<{
-        status: 'completed' | 'rejected' | 'unavailable';
+        status: "completed" | "rejected" | "unavailable";
         sources: string[];
     }>;
     recoverDelivery: (event: E, input: DeliveryRecoveryRequest) => Promise<DeliveryRecoveryResult>;
