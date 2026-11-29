@@ -6,7 +6,7 @@ const event={tenantId:'a',subjectId:'operator',assurance:null,source:'worker'}
 const q={tenantId:'a',source:'worker',from:stamp,to:stamp,limit:10}
 const diagnostic={version:1 as const,code:'worker.done',severity:'info' as const,occurrenceTime:stamp}
 function setup(overrides:Partial<Options<typeof event>>={}) {
- return createLogging({resolveCaller:async e=>e,resolveProducer:async e=>e,decide:async()=>({allowed:true,reason:'test'}),now:()=>({instant:stamp,quality:'unknown'}),localSink:{write:async()=> 'delivered'},rules:[{source:'worker',code:'worker.done',purpose:'diagnostics',attributes:[]}],policyRevision:'v1',retentionMs:1000,...overrides})
+ return createLogging({fixtureMode:true,resolveCaller:async e=>e,resolveProducer:async e=>e,decide:async()=>({allowed:true,reason:'test'}),now:()=>({instant:stamp,quality:'unknown'}),localSink:{write:async()=> 'delivered'},rules:[{source:'worker',code:'worker.done',purpose:'diagnostics',attributes:[]}],policyRevision:'v1',retentionMs:1000,...overrides})
 }
 const clear=async()=>({status:'approved' as const,evidenceRef:'evidence-1',preservation:'clear' as const})
 test('export requires independent approval',async()=>{

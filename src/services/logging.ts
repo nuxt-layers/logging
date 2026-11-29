@@ -12,6 +12,8 @@ export function createLogging<E>(options: Options<E>) {
   options = {...options}
   const localSink = options.localSink
   const store = options.diagnosticStore
+  if(options.fixtureMode && process.env.NODE_ENV==='production')throw new Error('LOG_FIXTURE_FORBIDDEN')
+  if(!store && options.fixtureMode!==true)throw new Error('LOG_STORE_REQUIRED')
   if(store && options.lifecycleJournal && store!==options.lifecycleJournal)throw new Error('LOG_INVALID_CONFIG')
   const journal = store ?? options.lifecycleJournal
   let relayBusy=false

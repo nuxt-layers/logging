@@ -10,7 +10,7 @@ Logging is a framework-independent technical diagnostic service. It owns sanitis
 {"@nuxt-layers/logging":"github:nuxt-layers/logging#master"}
 ```
 
-Use the accepted development revision; this document describes the current development interface. Node 26.13+ runs compiled ESM JavaScript from dist/index.js; declarations are published at dist/index.d.ts. Git-backed packages include generated dist files, built from source with the pinned TypeScript compiler. Maintainers regenerate and commit dist on source changes; CI checks reproducibility. Consumers do not compile Logging or enable TypeScript stripping in node_modules. No runtime dependency is required by the core. Nuxt 4.6.4 is an optional peer target; neither runtime/package integration has yet passed acceptance. Import only from the package root or documented subpaths.
+Use the accepted development revision; this document describes the current development interface. Node 26.13+ runs compiled ESM JavaScript from dist/index.js; declarations are published at dist/index.d.ts. Git-backed packages include generated dist files, built from source with the pinned TypeScript compiler. Maintainers regenerate and commit dist on source changes; CI checks reproducibility. Consumers do not compile Logging or enable TypeScript stripping in node_modules. The core requires a conforming durable diagnostic store for operational use. Nuxt 4.6.4 is an optional peer target; neither runtime/package integration has yet passed acceptance. Import only from the package root or documented subpaths.
 
 ```ts
 import { createLogging, type Options } from '@nuxt-layers/logging'
@@ -22,6 +22,8 @@ export function compose<E>(host: Options<E>) {
 The host supplies the following trusted ports and policy values once per service instance. Application artefacts consume its returned methods, not the composition-root providers or private source.
 
 ## Settings
+
+Operational composition requires `diagnosticStore`. Missing storage throws `LOG_STORE_REQUIRED`; `fixtureMode: true` explicitly permits isolated non-production fixtures only and throws `LOG_FIXTURE_FORBIDDEN` in production. PostgreSQL integration is pending; the fixture exception does not establish operational acceptance.
 
 All settings are composition options; no core environment variables.
 
@@ -58,9 +60,9 @@ The named artefacts identify conceptual owners, not mandatory package imports or
 | Effective policy query | Authorised administrators | readEffectivePolicy | Implemented |
 | Shutdown | Composition root | close / shutdown | Implemented |
 | Local export, restriction and erasure requests | Authorised operators, Privacy, Legal Compliance | exportDiagnostics / restrictDiagnostic / eraseDiagnostic | Implemented, local projection only |
-| Durable diagnostic persistence | Host-composed Logging-owned store | diagnosticStore | Optional implemented port; SQLite adapter |
+| Durable diagnostic persistence | Host-composed Logging-owned store | diagnosticStore | Mandatory in operational composition; SQLite adapter for isolated fixtures |
 | Preservation decision for maintenance | Qualified host authority | retentionAuthority.resolvePreservation | Optional; missing prevents maintenance |
-| Durable lifecycle state and outbox | Host-composed Logging-owned journal | lifecycleJournal | Optional implemented port; SQLite adapter provided |
+| Durable lifecycle state and outbox | Host-composed Logging-owned journal | lifecycleJournal | Supplied by mandatory diagnostic store |
 | Independent lifecycle approval and preservation decision | Host-composed qualified authorities | approveLifecycle | Optional implemented port; missing blocks commands |
 | Scoped pipeline health query | Authorised operators / Observability | readPipelineHealth | Implemented, retained records only |
 | Privileged policy change, provider rights/hold/recovery commands | Authorised operators, Privacy, Legal Compliance | Optional qualified ports for policy and individual destination rights; provider-wide hold/export unavailable | Partial |
@@ -190,6 +192,8 @@ export type Options<E> = {
   timeoutMs?: number
   externalSinks?: readonly ExternalSink[]
   lifecycleJournal?: LifecycleJournal
+  /** Explicit isolated fixture mode; forbidden in production. */
+  fixtureMode?: true
   diagnosticStore?: DiagnosticStore
   retentionAuthority?: OptionsRetention
   journalRetention?: JournalRetentionAuthority
@@ -273,7 +277,7 @@ interface LoggingSurface<E> {
 |---|---|---|---|
 | Intake receipt | Diagnostic producer | submit | Implemented |
 | Sanitised diagnostic envelope | Host-composed sinks | Sink.write input | Implemented |
-| Scoped diagnostic records | Authorised support/application/GUI consumer | readDiagnostics | Implemented, process-local |
+| Scoped diagnostic records | Authorised support/application/GUI consumer | readDiagnostics | Implemented, scoped persistence projection |
 | Scoped record delivery state | Authorised operations / Observability consumer | readDeliveryState | Implemented, process-local |
 | Effective policy projection | Authorised administrators | readEffectivePolicy | Implemented |
 | Deployment pipeline health | Trusted composition root | hostHealth | Implemented, not tenant-scoped |
@@ -313,7 +317,7 @@ Acceptance is not durable persistence, remote delivery, business success or Audi
 
 RecordEntry fields: id (opaque UUID), tenantId/source (trusted scope), code/severity, occurrenceTime/receiptTime, timeQuality, optional correlation, readonly attributes, policyRevision, purpose/category and classification (technical). Records are sanitised, not raw source data.
 
-DiagnosticQuery requires tenantId, source, UTC receipt-time from/to (inclusive, max 30 days), limit 1–100. Optional offset (nonnegative integer, default 0), severity, code, correlation and id narrow results. Unexpected query fields or accessors reject. No wildcard tenant/source or total count. Rejected means invalid query or denied access; unavailable means processing failed; completed includes coverage warning. Results are process-local, incomplete and may shift with expiry or concurrent submissions. Empty completed results are not proof that no events occurred.
+DiagnosticQuery requires tenantId, source, UTC receipt-time from/to (inclusive, max 30 days), limit 1–100. Optional offset (nonnegative integer, default 0), severity, code, correlation and id narrow results. Unexpected query fields or accessors reject. No wildcard tenant/source or total count. Rejected means invalid query or denied access; unavailable means processing failed; completed includes coverage warning. Results are bounded and may shift with expiry or concurrent submissions. Empty completed results are not proof that no events occurred.
 
 ### Delivery and policy projections
 
@@ -335,15 +339,15 @@ eraseDiagnostic and restrictDiagnostic accept exact tenantId/source/id plus requ
 
 readPipelineHealth uses the same validated tenant/source/time/filter query and separate permission. Returns completed with retained record count and delivered/exhausted/uncertain destination counts, or rejected/unavailable. Pagination is ignored for aggregates; limit is still required. Counts exclude restricted, expired, refused-before-retention and unobserved records; no global loss or coverage claim.
 
-### Optional durable lifecycle journal and relay
+### Durable lifecycle journal and relay
 
-Import createSqliteLifecycleJournal(path, capacity?) from '@nuxt-layers/logging/sqlite' and pass it as lifecycleJournal in Options. This optional Node adapter uses node:sqlite, a persistent host-selected file, WAL and FULL synchronous commits. The host owns file permissions, storage location, backup, retention and close. Do not share the file with unrelated capabilities. No database is required for ordinary diagnostic intake.
+Import createSqliteLifecycleJournal(path, capacity?) from '@nuxt-layers/logging/sqlite' and pass it as lifecycleJournal in Options. This isolated-fixture Node adapter uses node:sqlite, a persistent host-selected file, WAL and FULL synchronous commits. The host owns file permissions, storage location, backup, retention and close. Do not share the file with unrelated capabilities. Operational diagnostic intake requires a durable diagnostic store.
 
 The journal atomically commits restriction/erasure state, request identity and a version-1 lifecycle event. Duplicate tenant/source/request with identical action, target, subject and evidence reference is idempotent; changed content is conflict (rejected). Erasure is terminal for that record ID; a subsequent restriction request conflicts. A committed result means the Logging-owned lifecycle state and event committed, not external sink deletion; providerState remains unknown. Uncertain commit closes intake and clears local history; recompose and reconcile via the durable journal. All diagnostic projections check journal visibility; lookup errors fail closed (internal LOG_JOURNAL, surfaced as unavailable). When configured as diagnosticStore (rather than lifecycleJournal alone), the same adapter persists sanitised diagnostic records and delivery projections. Existing holds still require independent preservation approval; journal is not the legal authority.
 
 LifecycleEvent contains stable ID, version, event type, tenant/source, opaque record/request/subject/evidence references and commit UTC. No diagnostic payload. Events describe committed Logging state only, not Audit custody or provider erasure. Host must classify references and restrict event recipients. relayLifecycle(publish, limit=20) is a composition-root-only pull/ack operation, max 100, one relay in flight per instance. Publisher returns delivered only after durable downstream acknowledgement. Refusal or uncertainty leaves the event pending; acknowledgement failure may duplicate delivery. Consumers deduplicate on event ID. Host schedules relay and must use a single active relay per journal; no distributed lease or automatic retries. Acknowledged event payloads may be pruned only through governed journal maintenance; request/tombstone state is retained. SQLite bounds requests, markers and events plus reserved event slots independently to capacity (default 100000, range 1–1000000). Existing data is not deleted when a lower limit is supplied; growth fails closed. This bounds row counts, not database bytes, WAL or backups. No Message Queue integration is presumed. Host bounds journal operations and closes the adapter after all work settles.
 
-### Optional diagnostic persistence and retention maintenance
+### Mandatory diagnostic persistence and retention maintenance
 
 Pass createSqliteLifecycleJournal(path) as diagnosticStore; it also supplies the lifecycle journal. A different lifecycleJournal alongside it is rejected. The store commits the sanitised envelope before sink invocation and persists observed delivery outcomes. Recovered records are read directly from the scoped store, not replayed to sinks. Empty/incomplete delivery arrays mean no confirmed result was persisted, not successful delivery. A refused or uncertain sink may still leave a diagnostic record. Store uncertainty closes intake; recompose and investigate. The capacity limit applies to persisted records across tenants; held records consume capacity, no silent eviction. Host must use one active service writer per store and coordinate provider/disclosure operations. Store is trusted infrastructure; validate its implementation before deployment.
 

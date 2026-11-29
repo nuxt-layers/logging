@@ -5,7 +5,7 @@ const stamp='2026-11-26T00:00:00Z'
 const event={tenantId:'a',subjectId:'operator',assurance:null,source:'worker'}
 test('purpose retention narrows global limit and rejects unapproved purposes',async()=>{
  let now=stamp
- const options={resolveCaller:async(e:typeof event)=>e,resolveProducer:async(e:typeof event)=>e,decide:async()=>({allowed:true,reason:'test'}),now:()=>({instant:now,quality:'verified' as const}),localSink:{write:async()=> 'delivered' as const},rules:[{source:'worker',code:'short',purpose:'short',attributes:[]},{source:'worker',code:'long',purpose:'long',attributes:[]}],policyRevision:'v1',retentionMs:10000,purposeRetention:{short:1000}}
+ const options={fixtureMode:true as const,resolveCaller:async(e:typeof event)=>e,resolveProducer:async(e:typeof event)=>e,decide:async()=>({allowed:true,reason:'test'}),now:()=>({instant:now,quality:'verified' as const}),localSink:{write:async()=> 'delivered' as const},rules:[{source:'worker',code:'short',purpose:'short',attributes:[]},{source:'worker',code:'long',purpose:'long',attributes:[]}],policyRevision:'v1',retentionMs:10000,purposeRetention:{short:1000}}
  assert.throws(()=>createLogging({...options,purposeRetention:{unknown:1000}}))
  assert.throws(()=>createLogging({...options,purposeRetention:{short:10001}}))
  const service=createLogging(options)

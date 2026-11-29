@@ -2,6 +2,7 @@ import { provideLogging, closeLogging } from '@nuxt-layers/logging/nuxt/server'
 export default defineNitroPlugin(app => {
   // Deny-all example: no fabricated production identity or permission.
   provideLogging(app, {
+    fixtureMode:true,
     resolveCaller: async () => null,
     resolveProducer: async () => null,
     decide: async () => ({allowed:false,reason:'not-configured'}),

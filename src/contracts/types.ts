@@ -120,6 +120,8 @@ export type Options<E> = {
   timeoutMs?: number
   externalSinks?: readonly ExternalSink[]
   lifecycleJournal?: LifecycleJournal
+  /** Explicit isolated fixture mode; forbidden in production. */
+  fixtureMode?: true
   diagnosticStore?: DiagnosticStore
   retentionAuthority?: OptionsRetention
   journalRetention?: JournalRetentionAuthority
