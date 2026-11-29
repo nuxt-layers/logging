@@ -218,6 +218,8 @@ Host responsibilities:
 
 ## Client and server functions
 
+`readSources(event, {tenantId})` (HTTP operation `sources`) returns `{status, sources}` with completed/rejected/unavailable status and sorted authorised source identifiers from effective deployment policy; it applies `logging.read` per source. No cross-tenant enumeration or wildcard scope. Empty results do not establish absence of diagnostics.
+
 Server only; no browser-facing API. The service type can be derived publicly as ReturnType<typeof createLogging<E>>. Its callable surface is:
 
 ```ts

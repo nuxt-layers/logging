@@ -27,6 +27,7 @@ export default defineEventHandler(async (event: H3Event) => {
   const input=body.input
   // No generic method dispatch, no host health, no relay, no browser diagnostic intake.
   switch(body.operation) {
+    case 'sources': return service.readSources(event,input)
     case 'records': return service.readDiagnostics(event,input as DiagnosticQuery)
     case 'delivery': return service.readDeliveryState(event,input as DiagnosticQuery)
     case 'health': return service.readPipelineHealth(event,input as DiagnosticQuery)

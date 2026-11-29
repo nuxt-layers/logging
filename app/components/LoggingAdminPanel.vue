@@ -9,6 +9,19 @@ const requestId=ref(''), destination=ref(''), action=ref('restrict'), policy=ref
 const confirmed=ref(false)
 const severity=ref(''), code=ref(''), correlation=ref('')
 let generation=0
+const sourceOptions=ref<string[]>([]), sourceLoading=ref(false), sourceFailed=ref(false)
+watch(tenantId,async (tenant,_,onCleanup)=>{
+ const controller=new AbortController()
+ onCleanup(()=>controller.abort())
+ source.value='';sourceOptions.value=[];sourceFailed.value=false;sourceLoading.value=false
+ if(!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,95}$/.test(tenant))return
+ sourceLoading.value=true
+ try {
+  const response=await $fetch<{status:string;sources:string[]}>('/api/logging/operation',{method:'POST',headers:{'x-logging-request':'1'},body:{operation:'sources',input:{tenantId:tenant}},signal:controller.signal})
+  if(!controller.signal.aborted){sourceOptions.value=response.status==='completed'?response.sources:[];sourceFailed.value=response.status!=='completed'}
+ }catch{if(!controller.signal.aborted)sourceFailed.value=true}
+ finally{if(!controller.signal.aborted)sourceLoading.value=false}
+},{flush:'sync'})
 const intent=ref('')
 const routes=[['overview','/logging'],['records','/logging/records'],['delivery','/logging/delivery'],['settings','/logging/settings'],['data','/logging/data-management']]
 const operation=computed(()=>({overview:'health',records:'records',detail:'records',delivery:'delivery',settings:'policy',data:'records'}[props.section]))
@@ -53,7 +66,8 @@ watch(()=>route.fullPath,()=>{tenantId.value='';source.value='';recordId.value='
   <nav :aria-label="t('logging.navigation')"><NuxtLink class="text-pen-link-default hover:bg-fill-link-hover hover:text-pen-link-hover focus-visible:outline-focus focus-visible:outline-edge-link-focus" v-for="[key,path] in routes" :key="key" :to="path">{{ t('logging.'+key) }}</NuxtLink></nav>
   <form @submit.prevent="offset=0;call()">
    <label>{{ t('logging.tenant') }}<input class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="tenantId" required maxlength="96" @input="clear"></label>
-   <label>{{ t('logging.source') }}<input class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="source" required maxlength="96" @input="clear"></label>
+   <label>{{ t('logging.source') }}<select class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="source" required :disabled="sourceLoading||!sourceOptions.length"><option value="">{{ t('logging.chooseSource') }}</option><option v-for="item in sourceOptions" :key="item" :value="item">{{ item }}</option></select></label>
+   <p v-if="sourceFailed" role="status">{{ t('logging.sourcesUnavailable') }}</p>
    <template v-if="section!=='settings'">
     <label>{{ t('logging.from') }}<input class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="from" required type="datetime-local" @input="clear"></label>
     <label>{{ t('logging.to') }}<input class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="to" required type="datetime-local" @input="clear"></label>

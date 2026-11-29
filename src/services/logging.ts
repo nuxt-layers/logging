@@ -234,6 +234,21 @@ export function createLogging<E>(options: Options<E>) {
       return {status:'completed' as const,records,coverage:store?'durable diagnostic projection; unconfirmed delivery may be omitted':'process-local; incomplete; in-flight destinations may be omitted'}
     } catch {return {status:'unavailable' as const,records:[]}}
   }
+  async function readSources(event:E,scope:{tenantId:string}):Promise<{status:'completed'|'rejected'|'unavailable';sources:string[]}> {
+    if(!plain(scope)||!fields(scope,['tenantId'])||!token(scope.tenantId))return {status:'rejected',sources:[]}
+    try {
+      const caller=await options.resolveCaller(event)
+      if(!caller||caller.tenantId!==scope.tenantId)return {status:'rejected',sources:[]}
+      const sources:string[]=[]
+      for(const source of [...new Set([...floors.values()].map(r=>r.source))].sort()){
+        const resource={tenantId:scope.tenantId,source}
+        if(await authorised(event,'logging.read',resource)&&await policy(scope.tenantId,source))sources.push(source)
+      }
+      if(closing||closed)return {status:'unavailable',sources:[]}
+      for(const source of sources)if(!await authorised(event,'logging.read',{tenantId:scope.tenantId,source}))return {status:'rejected',sources:[]}
+      return {status:'completed',sources}
+    }catch{return {status:'unavailable',sources:[]}}
+  }
   async function readEffectivePolicy(event:E,scope:{tenantId:string;source:string}) {
     if(!plain(scope)||!fields(scope,['tenantId','source'])||!token(scope.tenantId)||!token(scope.source))return {status:'rejected' as const}
     const {tenantId,source}=scope
@@ -640,5 +655,5 @@ export function createLogging<E>(options: Options<E>) {
       return await Promise.race([Promise.allSettled(pending).then(()=>({status:'completed' as const})),new Promise<{status:'uncertain'}>(resolve=>{timer=setTimeout(()=>resolve({status:'uncertain'}),timeout)})])
     } finally {if(timer!==undefined)clearTimeout(timer)}
   }
-  return {recoverDelivery,maintainRetirement,journalHealth,runProviderLifecycle,changePolicy,maintainJournal,maintainRetention,relayLifecycle,submit,readDiagnostics,readDeliveryState,readEffectivePolicy,readPipelineHealth,exportDiagnostics,eraseDiagnostic:(event:E,target:LifecycleTarget,requestId:string)=>changeLocalRecord(event,'erase',target,requestId),restrictDiagnostic:(event:E,target:LifecycleTarget,requestId:string)=>changeLocalRecord(event,'restrict',target,requestId),hostHealth:()=>({state:closed||quarantined.size?'degraded' as const:(busy||lifecycleBusy||relayBusy)?'busy' as const:'unknown' as const,lastDelivery,drops,uncertain,sinkObservationFailures,buffered:rows.length,intake:{...intake},activeIntake:busy?1:0,activeAgeMs:activeSince===null?null:Math.max(0,performance.now()-activeSince),retainedProcessLocal:rows.length,storage:store?'durable' as const:'process-local' as const,quarantined:[...quarantined]}),close,shutdown}
+  return {readSources,recoverDelivery,maintainRetirement,journalHealth,runProviderLifecycle,changePolicy,maintainJournal,maintainRetention,relayLifecycle,submit,readDiagnostics,readDeliveryState,readEffectivePolicy,readPipelineHealth,exportDiagnostics,eraseDiagnostic:(event:E,target:LifecycleTarget,requestId:string)=>changeLocalRecord(event,'erase',target,requestId),restrictDiagnostic:(event:E,target:LifecycleTarget,requestId:string)=>changeLocalRecord(event,'restrict',target,requestId),hostHealth:()=>({state:closed||quarantined.size?'degraded' as const:(busy||lifecycleBusy||relayBusy)?'busy' as const:'unknown' as const,lastDelivery,drops,uncertain,sinkObservationFailures,buffered:rows.length,intake:{...intake},activeIntake:busy?1:0,activeAgeMs:activeSince===null?null:Math.max(0,performance.now()-activeSince),retainedProcessLocal:rows.length,storage:store?'durable' as const:'process-local' as const,quarantined:[...quarantined]}),close,shutdown}
 }
