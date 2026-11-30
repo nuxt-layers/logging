@@ -74,6 +74,7 @@
     "attempts": "Attempts",
     "purpose": "Purpose",
     "sampleEvery": "Sample every",
-    "policyRevision": "Policy revision"
+    "policyRevision": "Policy revision",
+    "empty": "No matching diagnostic records."
   }
 }

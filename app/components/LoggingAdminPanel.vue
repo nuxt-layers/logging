@@ -1,8 +1,12 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
 const props=defineProps<{section:'overview'|'records'|'detail'|'delivery'|'settings'|'data'}>()
 const route=useRoute()
 const { t }=useI18n()
+const defaults=useRuntimeConfig().public.loggingQueryDefaults as {tenantId?:string;source?:string;autoLoad?:boolean}
+const handoff=useState<{id:string;tenantId:string;source:string;from:string;to:string}|null>('logging-detail-handoff',()=>null)
+function localInput(date:Date){return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16)}
+let pendingInitial:{tenantId:string;source:string;autoLoad:boolean}|null=null
 const tenantId=ref(''), source=ref(''), from=ref(''), to=ref(''), recordId=ref('')
 const offset=ref(0), busy=ref(false), result=ref<unknown>(null), notice=ref('')
 const requestId=ref(''), destination=ref(''), action=ref('restrict'), policy=ref('')
@@ -20,7 +24,16 @@ watch(tenantId,async (tenant,_,onCleanup)=>{
   const response=await $fetch<{status:string;sources:string[]}>('/api/logging/operation',{method:'POST',headers:{'x-logging-request':'1'},body:{operation:'sources',input:{tenantId:tenant}},signal:controller.signal})
   if(!controller.signal.aborted){sourceOptions.value=response.status==='completed'?response.sources:[];sourceFailed.value=response.status!=='completed'}
  }catch{if(!controller.signal.aborted)sourceFailed.value=true}
- finally{if(!controller.signal.aborted)sourceLoading.value=false}
+ finally{
+  if(!controller.signal.aborted){
+   sourceLoading.value=false
+   const pending=pendingInitial;pendingInitial=null
+   if(pending&&pending.tenantId===tenant&&sourceOptions.value.includes(pending.source)){
+    source.value=pending.source
+    if(pending.autoLoad)void call()
+   }
+  }
+ }
 },{flush:'sync'})
 const intent=ref('')
 const routes=[['overview','/logging'],['records','/logging/records'],['delivery','/logging/delivery'],['settings','/logging/settings'],['data','/logging/data-management']]
@@ -28,12 +41,12 @@ const operation=computed(()=>({overview:'health',records:'records',detail:'recor
 const detailId=computed(()=>props.section==='detail'?String(route.params.id??''):recordId.value)
 const outcome=computed(()=>{const r=result.value as {status?:string}|null;return typeof r?.status==='string'&&['completed','completed-local','committed','confirmed','blocked','rejected','unavailable','uncertain','conflict','delivered','refused'].includes(r.status)?r.status:'unknown'})
 const health=computed(()=>{const r=result.value as {records?:number;delivered?:number;exhausted?:number;uncertain?:number;withoutDelivery?:number;backlogRecords?:number;coverage?:string}|null;return props.section==='overview'&&r&&typeof r.records==='number'?r:null})
-type DiagnosticRow={id:string;code:string;severity:string;receiptTime:string;source:string}
+type DiagnosticRow={id:string;code:string;severity:string;receiptTime:string;source:string;correlation?:string}
 type DeliveryRow={id:string;delivery:{target:string;status:string;attempts:number;time:string}[]}
 const rows=computed(()=>{const r=result.value as {records?:(DiagnosticRow|DeliveryRow)[]}|null;return Array.isArray(r?.records)?r.records:[]})
 const diagnosticRows=computed(()=>rows.value.filter((r):r is DiagnosticRow=>'code' in r))
 const deliveryRows=computed(()=>rows.value.filter((r):r is DeliveryRow=>'delivery' in r).flatMap(r=>r.delivery.map(d=>({...d,id:r.id}))))
-const recordColumns=computed(()=>[{accessorKey:'receiptTime',header:t('logging.receiptTime')},{accessorKey:'code',header:t('logging.code')},{accessorKey:'severity',header:t('logging.severity')},{accessorKey:'id',header:t('logging.recordId')}])
+const recordColumns=computed(()=>[{accessorKey:'receiptTime',header:t('logging.receiptTime')},{accessorKey:'code',header:t('logging.code')},{accessorKey:'severity',header:t('logging.severity')},{accessorKey:'correlation',header:t('logging.correlation')},{accessorKey:'id',header:t('logging.recordId')}])
 const deliveryColumns=computed(()=>[{accessorKey:'id',header:t('logging.recordId')},{accessorKey:'target',header:t('logging.destination')},{accessorKey:'status',header:t('logging.deliveryStatus')},{accessorKey:'attempts',header:t('logging.attempts')},{accessorKey:'time',header:t('logging.receiptTime')}])
 function selectDelivery(row:DeliveryRow['delivery'][number]&{id:string}){
  recordId.value=row.id;destination.value=row.target
@@ -70,16 +83,39 @@ async function call(op:string=operation.value){
 }
 function clear(){generation++;result.value=null;notice.value='';offset.value=0;confirmed.value=false}
 watch([tenantId,source,from,to,detailId,severity,code,correlation,requestId,destination,action,policy,intent,()=>route.fullPath],clear,{flush:'sync'})
-watch(()=>route.fullPath,()=>{tenantId.value='';source.value='';recordId.value='';requestId.value='';destination.value='';policy.value='';intent.value=''},{flush:'sync'})
+function openDetail(row:DiagnosticRow){
+ handoff.value={id:row.id,tenantId:tenantId.value,source:source.value,from:from.value,to:to.value}
+}
+function initialise(){
+ const saved=handoff.value
+ handoff.value=null
+ pendingInitial=null
+ tenantId.value='';source.value='';recordId.value='';requestId.value='';destination.value='';policy.value='';intent.value='';severity.value='';code.value='';correlation.value=''
+ const detail=props.section==='detail'&&saved&&saved.id===detailId.value?saved:null
+ const tenant=detail?.tenantId??defaults?.tenantId??''
+ const preferred=detail?.source??defaults?.source??''
+ from.value=detail?.from??localInput(new Date(Date.now()-86400000))
+ to.value=detail?.to??localInput(new Date(Date.now()+60000))
+ pendingInitial={tenantId:tenant,source:preferred,autoLoad:!!detail||!!defaults?.autoLoad}
+ tenantId.value=tenant
+}
+onMounted(initialise)
+onBeforeUnmount(()=>{pendingInitial=null;generation++})
+watch(()=>route.fullPath,()=>{if(import.meta.client)initialise()},{flush:'post'})
 </script>
 
 <template>
  <section class="logging-panel bg-fill-base-default text-pen-base-default p-step-md" :aria-labelledby="'logging-title-'+section">
-  <h1 :id="'logging-title-'+section">{{ t('logging.'+section) }}</h1>
-  <nav :aria-label="t('logging.navigation')"><NuxtLink class="text-pen-link-default hover:bg-fill-link-hover hover:text-pen-link-hover focus-visible:outline-focus focus-visible:outline-edge-link-focus" v-for="[key,path] in routes" :key="key" :to="path">{{ t('logging.'+key) }}</NuxtLink></nav>
+  <h1 class="text-title font-bold" :id="'logging-title-'+section">{{ t('logging.'+section) }}</h1>
+  <nav class="gap-step-xs" :aria-label="t('logging.navigation')">
+   <NuxtLink v-for="[key,path] in routes" :key="key" :to="path"
+    class="inline-flex items-center rounded-control border px-step-sm py-step-xs font-medium text-body no-underline focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-primary-focus"
+    :class="section===key||(section==='detail'&&key==='records')?'border-edge-primary-selected bg-fill-primary-selected text-pen-primary-selected font-bold':'border-edge-primary-default bg-fill-primary-default text-pen-primary-default hover:bg-fill-primary-hover hover:text-pen-primary-hover hover:border-edge-primary-hover'"
+    :aria-current="section===key?'page':section==='detail'&&key==='records'?'location':undefined">{{ t('logging.'+key) }}</NuxtLink>
+  </nav>
   <form @submit.prevent="offset=0;call()">
    <label>{{ t('logging.tenant') }}<input class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="tenantId" required maxlength="96" @input="clear"></label>
-   <label>{{ t('logging.source') }}<USelectMenu v-model="source" :items="sourceOptions" :placeholder="t('logging.chooseSource')" :disabled="sourceLoading||!sourceOptions.length" :aria-label="t('logging.source')" /></label>
+   <label>{{ t('logging.source') }}<USelectMenu v-model="source" :items="sourceOptions" :placeholder="t('logging.chooseSource')" :disabled="sourceLoading||!sourceOptions.length" :aria-label="t('logging.source')" class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" /></label>
    <p v-if="sourceFailed" role="status">{{ t('logging.sourcesUnavailable') }}</p>
    <template v-if="section!=='settings'">
     <label>{{ t('logging.from') }}<input class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="from" required type="datetime-local" @input="clear"></label>
@@ -93,12 +129,13 @@ watch(()=>route.fullPath,()=>{tenantId.value='';source.value='';recordId.value='
   </form>
   <p role="status" aria-live="polite">{{ busy?t('logging.loading'):notice }}</p>
   <template v-if="result">
-   <h2>{{ t('logging.result') }}</h2>
+   <h2 class="text-heading font-bold">{{ t('logging.result') }}</h2>
    <p>{{ t('logging.outcome.'+outcome) }}</p>
    <dl v-if="health"><template v-for="key in (['records','delivered','exhausted','uncertain','withoutDelivery','backlogRecords'] as const)" :key="key"><dt>{{ t('logging.health.'+key) }}</dt><dd>{{ health[key] }}</dd></template></dl>
    <p v-if="health">{{ t('logging.health.coverage') }}: {{ health.coverage }}</p>
-   <UTable v-if="section==='records'||section==='data'||section==='detail'" :data="diagnosticRows" :columns="recordColumns">
-    <template #id-cell="{row}"><NuxtLink :to="'/logging/records/'+encodeURIComponent(row.original.id)">{{ row.original.id }}</NuxtLink></template>
+   <p v-if="['records','data','detail'].includes(section)&&outcome==='completed'&&!diagnosticRows.length">{{ t('logging.empty') }}</p>
+   <UTable v-if="['records','data','detail'].includes(section)&&outcome==='completed'&&diagnosticRows.length" :data="diagnosticRows" :columns="recordColumns">
+    <template #id-cell="{row}"><NuxtLink v-if="section!=='detail'" class="text-pen-link-default focus-visible:outline-focus focus-visible:outline-edge-link-focus" :to="'/logging/records/'+encodeURIComponent(row.original.id)" @click="openDetail(row.original)">{{ row.original.id }}</NuxtLink><span v-else>{{ row.original.id }}</span></template>
     <template #severity-cell="{row}"><UBadge color="neutral" variant="subtle">{{ t('logging.severity.'+row.original.severity) }}</UBadge></template>
    </UTable>
    <UTable v-if="section==='delivery'" :data="deliveryRows" :columns="deliveryColumns">
@@ -141,7 +178,8 @@ watch(()=>route.fullPath,()=>{tenantId.value='';source.value='';recordId.value='
 </template>
 <style scoped>
 .logging-panel{display:grid;gap:1rem;min-width:0}
-nav,form,fieldset{display:flex;flex-wrap:wrap;gap:1rem;align-items:end}
+nav,form,fieldset{display:flex;flex-wrap:wrap;align-items:end}
+form,fieldset{gap:1rem}
 label{display:grid;gap:.25rem;min-width:0}
 input,textarea,select,button{font:inherit;padding:.5rem;max-width:100%}
 
