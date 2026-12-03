@@ -250,6 +250,7 @@ type HostHealth = {
 // Descriptive result aliases above are not separate package exports.
 interface LoggingSurface<E> {
   submit(event: E, input: Diagnostic): Promise<Receipt>
+  submitNormalised(event: E, projection: unknown, occurrenceTime: string): Promise<Receipt>
   readDiagnostics(event: E, query: DiagnosticQuery): Promise<DiagnosticResult>
   readDeliveryState(event: E, query: DiagnosticQuery): Promise<DeliveryResult>
   readEffectivePolicy(event: E, scope: {tenantId:string;source:string}): Promise<PolicyResult>
@@ -272,6 +273,17 @@ interface LoggingSurface<E> {
   shutdown(): Promise<{status:'completed'|'uncertain'}>
 }
 ```
+
+### Error Normalisation diagnostic intake
+
+Source adapters may explicitly submit the source-authorised `normaliseError(...).diagnostic` projection (schemaVersion 1) through `submitNormalised(event, projection, occurrenceTime)`. Error Normalisation is not a runtime dependency of Logging and never dispatches automatically. The event is the trusted host context; the source in the projection must match the independently resolved and authorised producer. An approved catalogue source, revision, stable code and explicit severity are required; generic/undisclosed projections without these fields are rejected. Occurrence time is supplied separately by the trusted source. Severity maps info → info, warning → warn, error → error, critical → fatal. The same native code allowlist, scope, admission, rate, retention, storage and sink rules apply. Only code, mapped severity, occurrence time and explicitly authorised opaque correlation are submitted to native intake; message keys, category, retry, outcome, cause, field and catalogue revision are not stored by this adapter. Logging assigns its own category and policy revision. A whole Normalisation Result, unexpected fields, raw errors and accessor properties are not valid intake. Callers must not place private data into otherwise syntactically valid tokens.
+
+```ts
+const result = normaliseError(raw, approvedCode, catalogue, context, { diagnostic: true })
+const receipt = await logging.submitNormalised(trustedEvent, result.diagnostic, occurrenceTime)
+```
+
+The receipt concerns Logging alone. It neither changes the source's business outcome nor constitutes Audit evidence or custody. Submit accountable facts independently through Audit when required; do not use a Logging receipt as a substitute. The producer remains responsible for correlation disclosure and the decision to emit a diagnostic. Native `submit` remains available for other structured technical diagnostics.
 
 ### Public outputs supplied to the wider application
 
