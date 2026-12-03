@@ -105,13 +105,20 @@ export function createLogging<E>(options: Options<E>) {
     }catch{}
     sinkObservationFailures=Math.min(Number.MAX_SAFE_INTEGER,sinkObservationFailures+1)
   }
-  async function perform(event:E,input:Diagnostic,scope:(key:string)=>void):Promise<Receipt> {
+  async function perform(event:E,input:unknown,scope:(key:string)=>void,normalised?:{occurrenceTime:string}):Promise<Receipt> {
     try {
       const producer=await options.resolveProducer(event)
       if(!producer || !token(producer.tenantId) || !token(producer.source) || (await options.decide(producer,'logging.submit',{tenantId:producer.tenantId,source:producer.source})).allowed!==true) return {status:'rejected',code:'LOG_DENIED'}
       scope(JSON.stringify([producer.tenantId,producer.source]))
       const p=await policy(producer.tenantId,producer.source)
       if(!p) return {status:'unavailable',code:'LOG_POLICY_UNAVAILABLE'}
+      if(normalised) {
+        // Only source-owned diagnostic projections enter the native admission path.
+        if(!plain(input)||!fields(input,['schemaVersion','source','revision','code','category','messageKey','retry','outcome','severity','correlation','cause','field'])||input.schemaVersion!==1||!token(input.source)||input.source!==producer.source||!token(input.revision)||!token(input.code))return {status:'rejected',code:'LOG_INVALID'}
+        const severity=input.severity==='warning'?'warn':input.severity==='critical'?'fatal':input.severity==='info'||input.severity==='error'?input.severity:null
+        if(!severity)return {status:'rejected',code:'LOG_INVALID'}
+        input={version:1,code:input.code,severity,occurrenceTime:normalised.occurrenceTime,correlation:input.correlation}
+      }
       const code=diagnosticCode(input)
       if(!code) return {status:'rejected',code:'LOG_INVALID'}
       const rule=p.rules.find(r=>r.source===producer.source && r.code===code)
@@ -172,10 +179,16 @@ export function createLogging<E>(options: Options<E>) {
     finally {activeAbort=undefined}
   }
   function submit(event:E,input:Diagnostic):Promise<Receipt> {
+    return submitIntake(event,input)
+  }
+  function submitNormalised(event:E,projection:unknown,occurrenceTime:string):Promise<Receipt> {
+    return submitIntake(event,projection,{occurrenceTime})
+  }
+  function submitIntake(event:E,input:unknown,normalised?:{occurrenceTime:string}):Promise<Receipt> {
     if(closed||closing||busy||lifecycleBusy) {drops++;return Promise.resolve(countReceipt({status:'unavailable',code:'LOG_BUSY'}))}
     busy=true;activeSince=performance.now()
     let scopeKey:string|undefined
-    const task=perform(event,input,key=>{scopeKey=key}).then(receipt=>countReceipt(scopeKey===undefined?receipt:countScoped(scopeKey,receipt))).finally(()=>{busy=false;active=undefined;activeSince=null})
+    const task=perform(event,input,key=>{scopeKey=key},normalised).then(receipt=>countReceipt(scopeKey===undefined?receipt:countScoped(scopeKey,receipt))).finally(()=>{busy=false;active=undefined;activeSince=null})
     active=task
     return task
   }
@@ -655,5 +668,5 @@ export function createLogging<E>(options: Options<E>) {
       return await Promise.race([Promise.allSettled(pending).then(()=>({status:'completed' as const})),new Promise<{status:'uncertain'}>(resolve=>{timer=setTimeout(()=>resolve({status:'uncertain'}),timeout)})])
     } finally {if(timer!==undefined)clearTimeout(timer)}
   }
-  return {readSources,recoverDelivery,maintainRetirement,journalHealth,runProviderLifecycle,changePolicy,maintainJournal,maintainRetention,relayLifecycle,submit,readDiagnostics,readDeliveryState,readEffectivePolicy,readPipelineHealth,exportDiagnostics,eraseDiagnostic:(event:E,target:LifecycleTarget,requestId:string)=>changeLocalRecord(event,'erase',target,requestId),restrictDiagnostic:(event:E,target:LifecycleTarget,requestId:string)=>changeLocalRecord(event,'restrict',target,requestId),hostHealth:()=>({state:closed||quarantined.size?'degraded' as const:(busy||lifecycleBusy||relayBusy)?'busy' as const:'unknown' as const,lastDelivery,drops,uncertain,sinkObservationFailures,buffered:rows.length,intake:{...intake},activeIntake:busy?1:0,activeAgeMs:activeSince===null?null:Math.max(0,performance.now()-activeSince),retainedProcessLocal:rows.length,storage:store?'durable' as const:'process-local' as const,quarantined:[...quarantined]}),close,shutdown}
+  return {readSources,recoverDelivery,maintainRetirement,journalHealth,runProviderLifecycle,changePolicy,maintainJournal,maintainRetention,relayLifecycle,submit,submitNormalised,readDiagnostics,readDeliveryState,readEffectivePolicy,readPipelineHealth,exportDiagnostics,eraseDiagnostic:(event:E,target:LifecycleTarget,requestId:string)=>changeLocalRecord(event,'erase',target,requestId),restrictDiagnostic:(event:E,target:LifecycleTarget,requestId:string)=>changeLocalRecord(event,'restrict',target,requestId),hostHealth:()=>({state:closed||quarantined.size?'degraded' as const:(busy||lifecycleBusy||relayBusy)?'busy' as const:'unknown' as const,lastDelivery,drops,uncertain,sinkObservationFailures,buffered:rows.length,intake:{...intake},activeIntake:busy?1:0,activeAgeMs:activeSince===null?null:Math.max(0,performance.now()-activeSince),retainedProcessLocal:rows.length,storage:store?'durable' as const:'process-local' as const,quarantined:[...quarantined]}),close,shutdown}
 }
