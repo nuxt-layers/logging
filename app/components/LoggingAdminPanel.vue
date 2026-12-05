@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import UiButton from '@nuxt-layers/ui/button'
+import UiSelectMenu from '@nuxt-layers/ui/select-menu'
+import UiTable from '@nuxt-layers/ui/table'
+import UiBadge from '@nuxt-layers/ui/badge'
 const props=defineProps<{section:'overview'|'records'|'detail'|'delivery'|'settings'|'data'}>()
 const route=useRoute()
 const { t }=useI18n()
@@ -105,7 +109,7 @@ watch(()=>route.fullPath,()=>{if(import.meta.client)initialise()},{flush:'post'}
 </script>
 
 <template>
- <section class="logging-panel bg-fill-base-default text-pen-base-default p-step-md" :aria-labelledby="'logging-title-'+section">
+ <section class="logging-panel gap-step-md bg-fill-base-default text-pen-base-default p-step-md" :aria-labelledby="'logging-title-'+section">
   <h1 class="text-title font-bold" :id="'logging-title-'+section">{{ t('logging.'+section) }}</h1>
   <nav class="gap-step-xs" :aria-label="t('logging.navigation')">
    <NuxtLink v-for="[key,path] in routes" :key="key" :to="path"
@@ -113,19 +117,19 @@ watch(()=>route.fullPath,()=>{if(import.meta.client)initialise()},{flush:'post'}
     :class="section===key||(section==='detail'&&key==='records')?'border-edge-primary-selected bg-fill-primary-selected text-pen-primary-selected font-bold':'border-edge-primary-default bg-fill-primary-default text-pen-primary-default hover:bg-fill-primary-hover hover:text-pen-primary-hover hover:border-edge-primary-hover'"
     :aria-current="section===key?'page':section==='detail'&&key==='records'?'location':undefined">{{ t('logging.'+key) }}</NuxtLink>
   </nav>
-  <form @submit.prevent="offset=0;call()">
-   <label>{{ t('logging.tenant') }}<input class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="tenantId" required maxlength="96" @input="clear"></label>
-   <label>{{ t('logging.source') }}<USelectMenu v-model="source" :items="sourceOptions" :placeholder="t('logging.chooseSource')" :disabled="sourceLoading||!sourceOptions.length" :aria-label="t('logging.source')" class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" /></label>
+  <form class="gap-step-md" @submit.prevent="offset=0;call()">
+   <label class="gap-step-2xs">{{ t('logging.tenant') }}<input class="px-step-sm py-step-xs rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="tenantId" required maxlength="96" @input="clear"></label>
+   <label class="gap-step-2xs">{{ t('logging.source') }}<UiSelectMenu v-model="source" :items="sourceOptions" :placeholder="t('logging.chooseSource')" :disabled="sourceLoading||!sourceOptions.length" :aria-label="t('logging.source')" /></label>
    <p v-if="sourceFailed" role="status">{{ t('logging.sourcesUnavailable') }}</p>
    <template v-if="section!=='settings'">
-    <label>{{ t('logging.from') }}<input class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="from" required type="datetime-local" @input="clear"></label>
-    <label>{{ t('logging.to') }}<input class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="to" required type="datetime-local" @input="clear"></label>
-    <label v-if="section==='data'||section==='delivery'">{{ t('logging.recordId') }}<input class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="recordId" maxlength="96" @input="clear"></label>
-    <label v-if="section!=='detail'">{{ t('logging.severity') }}<select class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="severity"><option value="">{{ t('logging.allSeverities') }}</option><option v-for="level in ['debug','info','warn','error','fatal']" :key="level" :value="level">{{ t('logging.severity.'+level) }}</option></select></label>
-    <label v-if="section!=='detail'">{{ t('logging.code') }}<input class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="code" maxlength="96"></label>
-    <label v-if="section!=='detail'">{{ t('logging.correlation') }}<input class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="correlation" maxlength="96"></label>
+    <label class="gap-step-2xs">{{ t('logging.from') }}<input class="px-step-sm py-step-xs rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="from" required type="datetime-local" @input="clear"></label>
+    <label class="gap-step-2xs">{{ t('logging.to') }}<input class="px-step-sm py-step-xs rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="to" required type="datetime-local" @input="clear"></label>
+    <label v-if="section==='data'||section==='delivery'">{{ t('logging.recordId') }}<input class="px-step-sm py-step-xs rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="recordId" maxlength="96" @input="clear"></label>
+    <label v-if="section!=='detail'">{{ t('logging.severity') }}<select class="px-step-sm py-step-xs rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="severity"><option value="">{{ t('logging.allSeverities') }}</option><option v-for="level in ['debug','info','warn','error','fatal']" :key="level" :value="level">{{ t('logging.severity.'+level) }}</option></select></label>
+    <label v-if="section!=='detail'">{{ t('logging.code') }}<input class="px-step-sm py-step-xs rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="code" maxlength="96"></label>
+    <label v-if="section!=='detail'">{{ t('logging.correlation') }}<input class="px-step-sm py-step-xs rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="correlation" maxlength="96"></label>
    </template>
-   <UButton class="rounded-control border border-edge-primary-default bg-fill-primary-default text-pen-primary-default hover:bg-fill-primary-hover hover:text-pen-primary-hover hover:border-edge-primary-hover focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-primary-focus disabled:bg-fill-primary-disabled disabled:text-pen-primary-disabled disabled:border-edge-primary-disabled" type="submit" :disabled="busy">{{ t('logging.load') }}</UButton>
+   <UiButton type="submit" :disabled="busy">{{ t('logging.load') }}</UiButton>
   </form>
   <p role="status" aria-live="polite">{{ busy?t('logging.loading'):notice }}</p>
   <template v-if="result">
@@ -134,55 +138,58 @@ watch(()=>route.fullPath,()=>{if(import.meta.client)initialise()},{flush:'post'}
    <dl v-if="health"><template v-for="key in (['records','delivered','exhausted','uncertain','withoutDelivery','backlogRecords'] as const)" :key="key"><dt>{{ t('logging.health.'+key) }}</dt><dd>{{ health[key] }}</dd></template></dl>
    <p v-if="health">{{ t('logging.health.coverage') }}: {{ health.coverage }}</p>
    <p v-if="['records','data','detail'].includes(section)&&outcome==='completed'&&!diagnosticRows.length">{{ t('logging.empty') }}</p>
-   <UTable class="min-w-0 max-w-full overflow-x-auto" v-if="['records','data','detail'].includes(section)&&outcome==='completed'&&diagnosticRows.length" :data="diagnosticRows" :columns="recordColumns">
-    <template #id-cell="{row}"><NuxtLink v-if="section!=='detail'" class="text-pen-link-default focus-visible:outline-focus focus-visible:outline-edge-link-focus" :to="'/logging/records/'+encodeURIComponent(row.original.id)" @click="openDetail(row.original)">{{ row.original.id }}</NuxtLink><span v-else>{{ row.original.id }}</span></template>
-    <template #severity-cell="{row}"><UBadge color="neutral" variant="subtle">{{ t('logging.severity.'+row.original.severity) }}</UBadge></template>
-   </UTable>
-   <UTable class="min-w-0 max-w-full overflow-x-auto" v-if="section==='delivery'" :data="deliveryRows" :columns="deliveryColumns">
-    <template #target-cell="{row}"><UButton type="button" variant="link" :disabled="row.original.status==='delivered'||row.original.target==='local'||(row.original.status==='exhausted'&&(row.original.attempts===0||row.original.attempts>=3))" @click="selectDelivery(row.original)">{{ row.original.target }}</UButton></template>
-   </UTable>
-   <template v-if="policyView"><p>{{ t('logging.policyRevision') }}: {{ policyView.revision }}</p><UTable class="min-w-0 max-w-full overflow-x-auto" :data="policyView.rules" :columns="policyColumns"/></template>
-   <details><summary>{{ t('logging.technicalDetails') }}</summary><pre tabindex="0" class="border border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-focus focus-visible:outline-edge-base-focus">{{ JSON.stringify(result,null,2) }}</pre></details>
+   <UiTable v-if="['records','data','detail'].includes(section)&&outcome==='completed'&&diagnosticRows.length" :data="diagnosticRows" :columns="recordColumns" :label="t('logging.records')" row-key="id">
+    <template #cell="{row,column,text}">
+     <template v-if="column.accessorKey==='id'"><NuxtLink v-if="section!=='detail'" class="text-pen-link-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-link-focus" :to="'/logging/records/'+encodeURIComponent(row.id)" @click="openDetail(row)">{{ row.id }}</NuxtLink><span v-else>{{ row.id }}</span></template>
+     <UiBadge v-else-if="column.accessorKey==='severity'" tone="neutral">{{ t('logging.severity.'+row.severity) }}</UiBadge>
+     <template v-else>{{ text }}</template>
+    </template>
+   </UiTable>
+   <UiTable v-if="section==='delivery'" :data="deliveryRows" :columns="deliveryColumns" :label="t('logging.delivery')">
+    <template #cell="{row,column,text}"><UiButton v-if="column.accessorKey==='target'" type="button" variant="link" :disabled="row.status==='delivered'||row.target==='local'||(row.status==='exhausted'&&(row.attempts===0||row.attempts>=3))" @click="selectDelivery(row)">{{ row.target }}</UiButton><template v-else>{{ text }}</template></template>
+   </UiTable>
+   <template v-if="policyView"><p>{{ t('logging.policyRevision') }}: {{ policyView.revision }}</p><UiTable :data="policyView.rules" :columns="policyColumns" :label="t('logging.settings')"/></template>
+   <details><summary>{{ t('logging.technicalDetails') }}</summary><pre tabindex="0" class="p-step-md border border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-focus focus-visible:outline-edge-base-focus">{{ JSON.stringify(result,null,2) }}</pre></details>
    <div v-if="section==='records'||section==='delivery'">
-    <UButton class="rounded-control border border-edge-primary-default bg-fill-primary-default text-pen-primary-default hover:bg-fill-primary-hover hover:text-pen-primary-hover hover:border-edge-primary-hover focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-primary-focus disabled:bg-fill-primary-disabled disabled:text-pen-primary-disabled disabled:border-edge-primary-disabled" :disabled="busy||offset===0" @click="offset=Math.max(0,offset-20);call()">{{ t('logging.previous') }}</UButton>
-    <UButton class="rounded-control border border-edge-primary-default bg-fill-primary-default text-pen-primary-default hover:bg-fill-primary-hover hover:text-pen-primary-hover hover:border-edge-primary-hover focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-primary-focus disabled:bg-fill-primary-disabled disabled:text-pen-primary-disabled disabled:border-edge-primary-disabled" :disabled="busy||rows.length<20" @click="offset+=20;call()">{{ t('logging.next') }}</UButton>
+    <UiButton :disabled="busy||offset===0" @click="offset=Math.max(0,offset-20);call()">{{ t('logging.previous') }}</UiButton>
+    <UiButton :disabled="busy||rows.length<20" @click="offset+=20;call()">{{ t('logging.next') }}</UiButton>
    </div>
   </template>
-  <fieldset v-if="section==='delivery'" class="border border-edge-base-default p-step-sm">
+  <fieldset v-if="section==='delivery'" class="gap-step-md border border-edge-base-default p-step-sm">
    <legend>{{ t('logging.deliveryRecovery') }}</legend>
-   <label>{{ t('logging.requestId') }}<input v-model="requestId" maxlength="96" class="border border-edge-input-default bg-fill-input-default text-pen-input-default"></label>
-   <label>{{ t('logging.destination') }}<input v-model="destination" maxlength="96" class="border border-edge-input-default bg-fill-input-default text-pen-input-default"></label>
-   <label>{{ t('logging.intent') }}<select v-model="intent" class="border border-edge-input-default bg-fill-input-default text-pen-input-default"><option value="">{{ t('logging.chooseOperation') }}</option><option value="delivery.retry">{{ t('logging.retryDelivery') }}</option><option value="delivery.reconcile">{{ t('logging.reconcileDelivery') }}</option></select></label>
-   <label><input v-model="confirmed" type="checkbox">{{ t('logging.confirm') }}</label>
-   <UButton type="button" class="rounded-control border border-edge-primary-default bg-fill-primary-default text-pen-primary-default focus-visible:outline-focus focus-visible:outline-edge-primary-focus" :disabled="busy||!confirmed||!tenantId||!source||!recordId||!requestId||!destination||!['delivery.retry','delivery.reconcile'].includes(intent)" @click="call(intent)">{{ t('logging.executeRecovery') }}</UButton>
+   <label class="gap-step-2xs">{{ t('logging.requestId') }}<input v-model="requestId" maxlength="96" class="px-step-sm py-step-xs border border-edge-input-default bg-fill-input-default text-pen-input-default"></label>
+   <label class="gap-step-2xs">{{ t('logging.destination') }}<input v-model="destination" maxlength="96" class="px-step-sm py-step-xs border border-edge-input-default bg-fill-input-default text-pen-input-default"></label>
+   <label class="gap-step-2xs">{{ t('logging.intent') }}<select v-model="intent" class="px-step-sm py-step-xs border border-edge-input-default bg-fill-input-default text-pen-input-default"><option value="">{{ t('logging.chooseOperation') }}</option><option value="delivery.retry">{{ t('logging.retryDelivery') }}</option><option value="delivery.reconcile">{{ t('logging.reconcileDelivery') }}</option></select></label>
+   <label class="gap-step-2xs"><input v-model="confirmed" type="checkbox">{{ t('logging.confirm') }}</label>
+   <UiButton type="button" :disabled="busy||!confirmed||!tenantId||!source||!recordId||!requestId||!destination||!['delivery.retry','delivery.reconcile'].includes(intent)" @click="call(intent)">{{ t('logging.executeRecovery') }}</UiButton>
   </fieldset>
-  <fieldset class="border border-edge-base-default p-step-sm" v-if="section==='settings'||section==='data'">
+  <fieldset class="gap-step-md border border-edge-base-default p-step-sm" v-if="section==='settings'||section==='data'">
    <legend>{{ t('logging.protected') }}</legend>
-   <label>{{ t('logging.requestId') }}<input class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="requestId" maxlength="96"></label>
-   <label>{{ t('logging.intent') }}<select class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="intent"><option value="">{{ t('logging.chooseOperation') }}</option><option v-if="section==='settings'" value="policy.change">{{ t('logging.changePolicy') }}</option><template v-else><option v-for="op in ['export','restrict','erase','provider']" :key="op" :value="op">{{ t('logging.'+op) }}</option></template></select></label>
-   <label><input class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="confirmed" type="checkbox">{{ t('logging.confirm') }}</label>
+   <label class="gap-step-2xs">{{ t('logging.requestId') }}<input class="px-step-sm py-step-xs rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="requestId" maxlength="96"></label>
+   <label class="gap-step-2xs">{{ t('logging.intent') }}<select class="px-step-sm py-step-xs rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="intent"><option value="">{{ t('logging.chooseOperation') }}</option><option v-if="section==='settings'" value="policy.change">{{ t('logging.changePolicy') }}</option><template v-else><option v-for="op in ['export','restrict','erase','provider']" :key="op" :value="op">{{ t('logging.'+op) }}</option></template></select></label>
+   <label class="gap-step-2xs"><input class="px-step-sm py-step-xs rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="confirmed" type="checkbox">{{ t('logging.confirm') }}</label>
    <template v-if="section==='settings'">
-    <label>{{ t('logging.policyJson') }}<textarea class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="policy" rows="6" maxlength="16000"/></label>
-    <UButton class="rounded-control border border-edge-primary-default bg-fill-primary-default text-pen-primary-default hover:bg-fill-primary-hover hover:text-pen-primary-hover hover:border-edge-primary-hover focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-primary-focus disabled:bg-fill-primary-disabled disabled:text-pen-primary-disabled disabled:border-edge-primary-disabled" :disabled="busy||!confirmed||!requestId||intent!=='policy.change'" @click="call('policy.change')">{{ t('logging.changePolicy') }}</UButton>
+    <label class="gap-step-2xs">{{ t('logging.policyJson') }}<textarea class="px-step-sm py-step-xs rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="policy" rows="6" maxlength="16000"/></label>
+    <UiButton :disabled="busy||!confirmed||!requestId||intent!=='policy.change'" @click="call('policy.change')">{{ t('logging.changePolicy') }}</UiButton>
    </template>
    <template v-else>
-    <UButton class="rounded-control border border-edge-primary-default bg-fill-primary-default text-pen-primary-default hover:bg-fill-primary-hover hover:text-pen-primary-hover hover:border-edge-primary-hover focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-primary-focus disabled:bg-fill-primary-disabled disabled:text-pen-primary-disabled disabled:border-edge-primary-disabled" :disabled="busy||!confirmed||!requestId||intent!=='export'" @click="call('export')">{{ t('logging.export') }}</UButton>
-    <UButton class="rounded-control border border-edge-primary-default bg-fill-primary-default text-pen-primary-default hover:bg-fill-primary-hover hover:text-pen-primary-hover hover:border-edge-primary-hover focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-primary-focus disabled:bg-fill-primary-disabled disabled:text-pen-primary-disabled disabled:border-edge-primary-disabled" :disabled="busy||!confirmed||!requestId||!recordId||intent!=='restrict'" @click="call('restrict')">{{ t('logging.restrict') }}</UButton>
-    <UButton class="rounded-control border border-edge-primary-default bg-fill-primary-default text-pen-primary-default hover:bg-fill-primary-hover hover:text-pen-primary-hover hover:border-edge-primary-hover focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-primary-focus disabled:bg-fill-primary-disabled disabled:text-pen-primary-disabled disabled:border-edge-primary-disabled" :disabled="busy||!confirmed||!requestId||!recordId||intent!=='erase'" @click="call('erase')">{{ t('logging.erase') }}</UButton>
-    <label>{{ t('logging.destination') }}<input class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="destination" maxlength="96"></label>
-    <label>{{ t('logging.action') }}<select class="rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="action"><option value="restrict">{{t('logging.restrict')}}</option><option value="erase">{{t('logging.erase')}}</option><option value="recover">{{t('logging.recover')}}</option></select></label>
-    <UButton class="rounded-control border border-edge-primary-default bg-fill-primary-default text-pen-primary-default hover:bg-fill-primary-hover hover:text-pen-primary-hover hover:border-edge-primary-hover focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-primary-focus disabled:bg-fill-primary-disabled disabled:text-pen-primary-disabled disabled:border-edge-primary-disabled" :disabled="busy||!confirmed||!requestId||!recordId||!destination||intent!=='provider'" @click="call('provider')">{{t('logging.provider')}}</UButton>
+    <UiButton :disabled="busy||!confirmed||!requestId||intent!=='export'" @click="call('export')">{{ t('logging.export') }}</UiButton>
+    <UiButton :disabled="busy||!confirmed||!requestId||!recordId||intent!=='restrict'" @click="call('restrict')">{{ t('logging.restrict') }}</UiButton>
+    <UiButton :disabled="busy||!confirmed||!requestId||!recordId||intent!=='erase'" @click="call('erase')">{{ t('logging.erase') }}</UiButton>
+    <label class="gap-step-2xs">{{ t('logging.destination') }}<input class="px-step-sm py-step-xs rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="destination" maxlength="96"></label>
+    <label class="gap-step-2xs">{{ t('logging.action') }}<select class="px-step-sm py-step-xs rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="action"><option value="restrict">{{t('logging.restrict')}}</option><option value="erase">{{t('logging.erase')}}</option><option value="recover">{{t('logging.recover')}}</option></select></label>
+    <UiButton :disabled="busy||!confirmed||!requestId||!recordId||!destination||intent!=='provider'" @click="call('provider')">{{t('logging.provider')}}</UiButton>
    </template>
   </fieldset>
  </section>
 </template>
 <style scoped>
-.logging-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;min-width:0;max-width:100%}
+.logging-panel{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%}
 .logging-panel > *{min-width:0;max-width:100%}
 nav,form,fieldset{display:flex;flex-wrap:wrap;align-items:end}
-form,fieldset{gap:1rem;min-inline-size:0}
-label{display:grid;grid-template-columns:minmax(0,1fr);gap:.25rem;min-width:0;max-width:100%}
-input,textarea,select,button{font:inherit;padding:.5rem;min-width:0;max-width:100%}
+form,fieldset{min-inline-size:0}
+label{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%}
+input,textarea,select,button{font:inherit;min-width:0;max-width:100%}
 
-pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:32rem;overflow:auto;padding:1rem}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:32rem;overflow:auto}
 </style>
