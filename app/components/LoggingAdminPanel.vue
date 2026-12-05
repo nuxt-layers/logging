@@ -134,14 +134,14 @@ watch(()=>route.fullPath,()=>{if(import.meta.client)initialise()},{flush:'post'}
    <dl v-if="health"><template v-for="key in (['records','delivered','exhausted','uncertain','withoutDelivery','backlogRecords'] as const)" :key="key"><dt>{{ t('logging.health.'+key) }}</dt><dd>{{ health[key] }}</dd></template></dl>
    <p v-if="health">{{ t('logging.health.coverage') }}: {{ health.coverage }}</p>
    <p v-if="['records','data','detail'].includes(section)&&outcome==='completed'&&!diagnosticRows.length">{{ t('logging.empty') }}</p>
-   <UTable v-if="['records','data','detail'].includes(section)&&outcome==='completed'&&diagnosticRows.length" :data="diagnosticRows" :columns="recordColumns">
+   <UTable class="min-w-0 max-w-full overflow-x-auto" v-if="['records','data','detail'].includes(section)&&outcome==='completed'&&diagnosticRows.length" :data="diagnosticRows" :columns="recordColumns">
     <template #id-cell="{row}"><NuxtLink v-if="section!=='detail'" class="text-pen-link-default focus-visible:outline-focus focus-visible:outline-edge-link-focus" :to="'/logging/records/'+encodeURIComponent(row.original.id)" @click="openDetail(row.original)">{{ row.original.id }}</NuxtLink><span v-else>{{ row.original.id }}</span></template>
     <template #severity-cell="{row}"><UBadge color="neutral" variant="subtle">{{ t('logging.severity.'+row.original.severity) }}</UBadge></template>
    </UTable>
-   <UTable v-if="section==='delivery'" :data="deliveryRows" :columns="deliveryColumns">
+   <UTable class="min-w-0 max-w-full overflow-x-auto" v-if="section==='delivery'" :data="deliveryRows" :columns="deliveryColumns">
     <template #target-cell="{row}"><UButton type="button" variant="link" :disabled="row.original.status==='delivered'||row.original.target==='local'||(row.original.status==='exhausted'&&(row.original.attempts===0||row.original.attempts>=3))" @click="selectDelivery(row.original)">{{ row.original.target }}</UButton></template>
    </UTable>
-   <template v-if="policyView"><p>{{ t('logging.policyRevision') }}: {{ policyView.revision }}</p><UTable :data="policyView.rules" :columns="policyColumns"/></template>
+   <template v-if="policyView"><p>{{ t('logging.policyRevision') }}: {{ policyView.revision }}</p><UTable class="min-w-0 max-w-full overflow-x-auto" :data="policyView.rules" :columns="policyColumns"/></template>
    <details><summary>{{ t('logging.technicalDetails') }}</summary><pre tabindex="0" class="border border-edge-base-default bg-fill-base-default text-pen-base-default focus-visible:outline-focus focus-visible:outline-edge-base-focus">{{ JSON.stringify(result,null,2) }}</pre></details>
    <div v-if="section==='records'||section==='delivery'">
     <UButton class="rounded-control border border-edge-primary-default bg-fill-primary-default text-pen-primary-default hover:bg-fill-primary-hover hover:text-pen-primary-hover hover:border-edge-primary-hover focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-primary-focus disabled:bg-fill-primary-disabled disabled:text-pen-primary-disabled disabled:border-edge-primary-disabled" :disabled="busy||offset===0" @click="offset=Math.max(0,offset-20);call()">{{ t('logging.previous') }}</UButton>
@@ -177,11 +177,12 @@ watch(()=>route.fullPath,()=>{if(import.meta.client)initialise()},{flush:'post'}
  </section>
 </template>
 <style scoped>
-.logging-panel{display:grid;gap:1rem;min-width:0}
+.logging-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;min-width:0;max-width:100%}
+.logging-panel > *{min-width:0;max-width:100%}
 nav,form,fieldset{display:flex;flex-wrap:wrap;align-items:end}
-form,fieldset{gap:1rem}
-label{display:grid;gap:.25rem;min-width:0}
-input,textarea,select,button{font:inherit;padding:.5rem;max-width:100%}
+form,fieldset{gap:1rem;min-inline-size:0}
+label{display:grid;grid-template-columns:minmax(0,1fr);gap:.25rem;min-width:0;max-width:100%}
+input,textarea,select,button{font:inherit;padding:.5rem;min-width:0;max-width:100%}
 
 pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:32rem;overflow:auto;padding:1rem}
 </style>
