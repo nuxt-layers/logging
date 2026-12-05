@@ -81,6 +81,7 @@ export declare function createLogging<E>(options: Options<E>): {
         published: number;
     }>;
     submit: (event: E, input: Diagnostic) => Promise<Receipt>;
+    submitNormalised: (event: E, projection: unknown, occurrenceTime: string) => Promise<Receipt>;
     readDiagnostics: (event: E, query: DiagnosticQuery) => Promise<{
         status: "rejected";
         records: never[];
