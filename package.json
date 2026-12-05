@@ -42,13 +42,13 @@
   },
   "peerDependencies": {
     "nuxt": "^4.6.4",
-    "@nuxt/ui": "^4.0.0"
+    "@nuxt-layers/ui": "0.1.0"
   },
   "peerDependenciesMeta": {
     "nuxt": {
       "optional": true
     },
-    "@nuxt/ui": {
+    "@nuxt-layers/ui": {
       "optional": true
     }
   }

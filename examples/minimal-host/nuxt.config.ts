@@ -1,1 +1,1 @@
-export default defineNuxtConfig({ extends: ['@nuxt-layers/logging/nuxt'] })
+export default defineNuxtConfig({ extends: ['@nuxt-layers/ui', '@nuxt-layers/logging/nuxt'] })
