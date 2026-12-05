@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
-import UiButton from '@nuxt-layers/ui/button'
-import UiSelectMenu from '@nuxt-layers/ui/select-menu'
-import UiTable from '@nuxt-layers/ui/table'
-import UiBadge from '@nuxt-layers/ui/badge'
+import { UiButton, UiSelectMenu, UiTable, UiBadge } from '#components'
 const props=defineProps<{section:'overview'|'records'|'detail'|'delivery'|'settings'|'data'}>()
 const route=useRoute()
 const { t }=useI18n()
