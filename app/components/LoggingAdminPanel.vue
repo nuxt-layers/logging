@@ -149,7 +149,7 @@ watch(()=>route.fullPath,()=>{if(import.meta.client)initialise()},{flush:'post'}
   <template v-if="result">
    <h2 class="text-heading font-bold wrap-anywhere">{{ t('logging.result') }}</h2>
    <p class="text-body text-pen-muted-default wrap-anywhere">{{ t('logging.outcome.'+outcome) }}</p>
-   <dl v-if="health" class="logging-fields gap-step-md"><UiSurface v-for="key in (['records','delivered','exhausted','uncertain','withoutDelivery','backlogRecords'] as const)" :key="key" as="div" class="min-w-0">
+   <dl v-if="health" class="logging-fields logging-health gap-step-md"><UiSurface v-for="key in (['records','delivered','exhausted','uncertain','withoutDelivery','backlogRecords'] as const)" :key="key" as="div" class="min-w-0">
     <dt class="text-caption text-pen-muted-default wrap-anywhere">{{ t('logging.health.'+key) }}</dt><dd class="text-title font-semibold tabular-nums wrap-anywhere">{{ health[key] }}</dd>
    </UiSurface></dl>
    <p v-if="health" class="text-body wrap-anywhere">{{ t('logging.health.coverage') }}: {{ health.coverage }}</p>
@@ -162,7 +162,7 @@ watch(()=>route.fullPath,()=>{if(import.meta.client)initialise()},{flush:'post'}
     </template>
    </UiTable>
    <UiEmptyState v-if="section==='delivery'&&outcome==='completed'&&!deliveryRows.length" :title="t('logging.emptyDelivery')"/>
-   <UiTable v-if="section==='delivery'&&(outcome!=='completed'||deliveryRows.length)" :data="deliveryRows" :columns="deliveryColumns" :label="t('logging.delivery')">
+   <UiTable v-if="section==='delivery'&&outcome==='completed'&&deliveryRows.length" :data="deliveryRows" :columns="deliveryColumns" :label="t('logging.delivery')">
     <template #cell="{row,column,text}"><UiButton touch-target v-if="column.accessorKey==='target'" type="button" variant="quiet" class="wrap-anywhere" :disabled="row.status==='delivered'||row.target==='local'||(row.status==='exhausted'&&(row.attempts===0||row.attempts>=3))" @click="selectDelivery(row)">{{ row.target }}</UiButton><UiBadge v-else-if="column.accessorKey==='status'" :tone="deliveryTone(row.status)">{{ text }}</UiBadge><template v-else>{{ text }}</template></template>
    </UiTable>
    <template v-if="policyView"><p>{{ t('logging.policyRevision') }}: {{ policyView.revision }}</p><UiTable :data="policyView.rules" :columns="policyColumns" :label="t('logging.settings')"/></template>
@@ -186,7 +186,7 @@ watch(()=>route.fullPath,()=>{if(import.meta.client)initialise()},{flush:'post'}
    <label class="gap-step-2xs">{{ t('logging.intent') }}<select class="min-h-[44px] w-full px-step-sm py-step-xs rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="intent"><option value="">{{ t('logging.chooseOperation') }}</option><option v-if="section==='settings'" value="policy.change">{{ t('logging.changePolicy') }}</option><template v-else><option v-for="op in ['export','restrict','erase','provider']" :key="op" :value="op">{{ t('logging.'+op) }}</option></template></select></label>
    <label class="logging-confirm gap-step-xs"><input v-model="confirmed" type="checkbox" class="size-5 shrink-0 focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-base-focus">{{ t('logging.confirm') }}</label>
    <template v-if="section==='settings'">
-    <label class="gap-step-2xs">{{ t('logging.policyJson') }}<textarea class="min-h-[44px] w-full px-step-sm py-step-xs rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="policy" rows="6" maxlength="16000"/></label>
+    <label class="logging-wide gap-step-2xs">{{ t('logging.policyJson') }}<textarea class="min-h-[44px] w-full px-step-sm py-step-xs rounded-control border border-edge-input-default bg-fill-input-default text-pen-input-default focus-visible:outline-focus focus-visible:outline-offset-focus focus-visible:outline-edge-input-focus" v-model="policy" rows="6" maxlength="16000"/></label>
     <UiButton touch-target :disabled="busy||!confirmed||!requestId||intent!=='policy.change'" @click="call('policy.change')">{{ t('logging.changePolicy') }}</UiButton>
    </template>
    <template v-else>
@@ -206,6 +206,8 @@ watch(()=>route.fullPath,()=>{if(import.meta.client)initialise()},{flush:'post'}
 .logging-panel,.logging-content{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%}
 .logging-panel > *,.logging-content > *{min-width:0;max-width:100%}
 .logging-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));align-items:end;min-inline-size:0}
+.logging-health{align-items:stretch}
+.logging-wide{grid-column:1/-1}
 .logging-fields > *{min-width:0;max-width:100%}
 label{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;max-width:100%;overflow-wrap:anywhere}
 .logging-confirm{display:flex;align-items:center;min-height:44px;grid-column:1/-1}
