@@ -75,6 +75,7 @@
     "purpose": "Purpose",
     "sampleEvery": "Sample every",
     "policyRevision": "Policy revision",
-    "empty": "No matching diagnostic records."
+    "empty": "No matching diagnostic records.",
+    "emptyDelivery": "No matching delivery records."
   }
 }
