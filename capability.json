@@ -1,0 +1,153 @@
+{
+  "schemaVersion": "1",
+  "name": "@nuxt-layers/logging",
+  "version": "0.0.0",
+  "classification": "foundation",
+  "status": "target-contract",
+  "provides": [
+    {
+      "capability": "Logging",
+      "contractVersion": "1",
+      "interfaces": [
+        "administration-workspace",
+        "archive-management",
+        "delivery-management",
+        "destination-binding",
+        "diagnostic-definitions",
+        "diagnostic-health",
+        "diagnostic-intake",
+        "diagnostic-query",
+        "diagnostic-receipt",
+        "diagnostic-summary",
+        "error-definitions",
+        "event-relay",
+        "help-resources",
+        "internationalisation-resources",
+        "lifecycle-events",
+        "lifecycle-management",
+        "logging-http",
+        "operation-control",
+        "operation-status",
+        "policy-management",
+        "presentation-access",
+        "sink-status",
+        "source-discovery",
+        "task-handlers"
+      ]
+    }
+  ],
+  "requires": [
+    {
+      "capability": "Audit",
+      "contractVersion": "1",
+      "optional": true,
+      "purpose": "Independent accountable evidence and qualified receipt."
+    },
+    {
+      "capability": "Authentication",
+      "contractVersion": "2",
+      "optional": false,
+      "purpose": "Verified caller and producer assertions."
+    },
+    {
+      "capability": "Authorisation",
+      "contractVersion": "5",
+      "optional": false,
+      "purpose": "Authoritative scoped access decisions and delegation; Logging declares permissions and enforces supplied decisions without implementing permission evaluation."
+    },
+    {
+      "capability": "Clock",
+      "contractVersion": "1",
+      "optional": false,
+      "purpose": "Current UTC instants through Clock, with quality and provenance from the trusted host time source."
+    },
+    {
+      "capability": "Configuration",
+      "contractVersion": "2",
+      "optional": true,
+      "purpose": "Approved effective values, revisions and authorised changes."
+    },
+    {
+      "capability": "Cryptographic",
+      "contractVersion": "1",
+      "optional": false,
+      "purpose": "Application-level encryption, authenticated integrity, archive signatures and versioned key envelopes."
+    },
+    {
+      "capability": "ErrorNormalisation",
+      "contractVersion": "1",
+      "optional": false,
+      "purpose": "Consume pure error definition validation, classification and sanitised projections for Logging-owned failures; Logging retains outcome and retry authority."
+    },
+    {
+      "capability": "Identity",
+      "contractVersion": "2",
+      "optional": false,
+      "purpose": "Trusted principal and producer standing within authorised scope."
+    },
+    {
+      "capability": "Integrations",
+      "contractVersion": "1",
+      "optional": true,
+      "purpose": "Published version covers a Booking-facing facet; Logging compatibility requires reconciliation. Managed external diagnostic delivery through approved scoped connections and provider operations; Integrations owns remote authentication, mapping, technical acknowledgement and reconciliation."
+    },
+    {
+      "capability": "LegalCompliance",
+      "contractVersion": "1",
+      "optional": true,
+      "purpose": "Published version covers a Booking-facing facet; Logging compatibility requires reconciliation. Applicable legal constraints and preservation decisions."
+    },
+    {
+      "capability": "MessageQueue",
+      "contractVersion": "1",
+      "optional": true,
+      "purpose": "Optional transport for committed Logging-owned source-side diagnostic outbox items; Message Queue owns custody, acknowledgement, redelivery, retry, quarantine and transport recovery."
+    },
+    {
+      "capability": "Observability",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "purpose": "Safe operational telemetry."
+    },
+    {
+      "capability": "Privacy",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "purpose": "Applicable processing, disclosure and retention constraints."
+    },
+    {
+      "capability": "Scheduler",
+      "contractVersion": "1",
+      "optional": true,
+      "purpose": "Published version covers a Booking-facing facet; Logging compatibility requires reconciliation. Public task registration and invocation."
+    },
+    {
+      "capability": "SemanticPresentationTheme",
+      "contractVersion": "1",
+      "optional": true,
+      "purpose": "Mandatory effective theme for host application presentation, supplied through its public contract; headless Logging remains independent."
+    },
+    {
+      "capability": "Ui",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "purpose": "Versioned capability contract not published; UI component contract exists. Reusable public components."
+    },
+    {
+      "capability": "UuidGenerator",
+      "contractVersion": "1",
+      "optional": false,
+      "purpose": "Allocate collision-resistant UUIDv4 opaque Logging-owned IDs without disclosing creation time."
+    },
+    {
+      "capability": "Workflow",
+      "contractVersion": null,
+      "contractStatus": "unpublished",
+      "optional": true,
+      "purpose": "Qualified approval outcomes."
+    }
+  ]
+}
