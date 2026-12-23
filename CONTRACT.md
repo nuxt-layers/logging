@@ -148,8 +148,8 @@ The following source-owned codes and retry guidance are defined by the conceptua
 ## Outstanding contract preparation
 
 - Specify complete concrete types, signatures, bounds, scope binding, lifecycle, HTTP encoding and transport selector for every operation above, plus event relay, scheduled handlers and composition lifecycle.
-- Define the exact configuration schema and defaults; public entry points, contribution shapes, screen props/events and resource declarations; archive formats and bounded stream semantics.
-- Reconcile every consumed provider interface and supported version with its owner. Authentication's root contract identifies target version 2 while its capability declaration advertises version 1. Audit has stated non-tenant evidence prerequisites. Booking-facing provider facets do not by themselves establish Logging compatibility. Observability, Privacy and Workflow contracts could not be retrieved in this review; confirm publication and use their designs in the interim.
+- Define machine-readable configuration contribution and binding shapes; public entry points, contribution shapes, screen props/events and resource declarations; archive formats and bounded stream semantics.
+- Reconcile every consumed provider interface and supported version with its owner. Authentication's root contract describes target version 2; its capability declaration deliberately describes the implemented version 1 until version 2 is implemented and accepted. Reconcile the version 2 assertion interface before selecting it for Logging composition. Audit has stated non-tenant evidence prerequisites. Booking-facing provider facets do not by themselves establish Logging compatibility. Observability, Privacy and Workflow contracts could not be retrieved in this review; confirm publication and use their designs in the interim.
 - Reconcile the producer definition and receipt structures with the full current design, including required attributes, approved references, retry vocabulary and initial scope. Preserve compatible producer behaviour; explicitly identify any proposed change requiring migration.
 - Complete the machine-readable capability declaration only after provider contract versions and interface names have been reconciled. No package manifest, implementation, release or acceptance is established here.
 
@@ -168,3 +168,71 @@ type DiagnosticScope =
 Scope is immutable for a committed diagnostic and its dependent work. Queries select one partition; access to descendants or shared scope requires separate decisions for each target. The source selector is bounded and cannot broaden the caller's authority. Source, producer and scope must be independently verified, not inferred from diagnostic content or membership. Source ownership of underlying facts is unchanged.
 
 For stored records, lifecycle revision begins at 1 and advances on each committed lifecycle state change. Active records may become restricted, expired or erased. Restricted records may become active only after all applicable restrictions are explicitly released and retention and disclosure remain valid. Restricted records may expire or be erased subject to preservation authority. Expired and erased payloads must not be reconstructed or restored. Holds are authority overlays. A record is visible as stored only after confirmed commitment; acceptance and destination delivery are separate outcomes.
+
+## Approved configuration requirements
+
+Logging owns versioned definitions, validation and activation; Configuration owns approved values, effective revisions, distribution and change governance when composed. Otherwise the host supplies approved immutable values through the same contract. updatePolicy submits change requests to the responsible authority, not a second registry. Use Configuration platform (installation), tenant and group scopes; source-specific rules are entries within scoped settings. No account or guest override of diagnostic admission, retention, protection, delivery, quotas or authority; personal presentation preferences remain host-owned and isolated by account. Locked deployment settings set resource/security ceilings. Within the verified ownership partition apply platform → tenant (where present) → authorised group lineage overrides, then approved source/category/destination rules select the most restrictive applicable policy. No inheritance from a separate parent tenant, unrelated group, other account or actor's currently selected membership. Personal scope uses only applicable verified personal-group policy. Deny, preservation and mandatory requirements take precedence. Ambiguous rules fail closed. Settings are server-visible except separately authorised presentation metadata; inherited values expose only permitted effective facts, not other owners' settings, identities or credentials.
+
+All keys below begin with `logging.`; slash-separated names denote distinct keys. Numeric values are positive safe integers unless zero explicitly allowed; units and inclusive bounds are normative (MiB/GiB binary bytes). Defaults require approved effective policy/resources, never legal permission. R = required supplied value; D = dynamic approved activation; S = restart or controlled migration. Lists have unique IDs, reject unknown properties. P = platform/installation, T = tenant, G = group; narrower values cannot expand capacity/disclosure. Configuration declarations use owner logging, version 1, applicable scopes, server visibility and sensitivity/risk; bindings and secret references remain server-only.
+
+| Key | Type, default and allowed range | Scope / activation |
+|---|---|---|
+| intake.sources | R approved source IDs, producer standing, scope and required definition revisions; 1–1024 sources, up to 256 definitions/source/version active | P/T/G D |
+| intake.rules | R approved finite source/category/classification/purpose/retention/disclosure/preservation rule set; ≤256 rules/scope; explicit allow only | P/T/G D |
+| intake.minimumSeverity | enum debug/info/warn/error/fatal; debug, no filtering by default | P/T/G D |
+| intake.payloadBytes | 8192; 512–32768 bytes, depth ≤8, ≤32 attributes, ≤16 references, ≤16 destination IDs per record | P S |
+| intake.batchItems | 50; 1–100; outer envelope ≤payloadBytes × batchItems + 4096 bytes, ≤1 MiB | P D |
+| intake.ratePerSecond | 500 installation, 150 per tenant and source, 150 per owning group and 150 per registered producer within its partition; each 1–5000, narrower shares ≤ applicable parent ceiling; one second burst allowance; no per-guest state | P/T/G D |
+| intake.pendingItems / pendingBytes | 4096 (64–65536); 32 MiB (1–256 MiB), whichever reached first | P S |
+| intake.replaySeconds / futureSkewSeconds | 604800 (60–2592000); 300 (0–900), qualified UTC; source may supply a shorter eligible period | P/T/G D |
+| intake.confirmationMs | 5000; 100–30000 ms | P D |
+| persistence.capacityBytes | 16 GiB default only with allocated capacity; 1 GiB–1 TiB; warn at 80%, refuse new intake at 95% of budget including owned history/work/staging; preserve required maintenance reserve | P S |
+| persistence.batchItems / flushMs | 100 (1–500); 100 ms (10–1000) | P D |
+| persistence.connections | 8; 2–64; reserve at least half for intake/recovery, never exceed pool allocation | P S |
+| delivery.destinations | R approved destination entries (1–16 including local): id, type, connection/policy refs, supported ack/rights/check capabilities, enabled flag, allowed source/classification/purpose rules; external disabled unless approved | P/T/G D |
+| delivery.concurrency | 2 per destination, total 8; 1–8 per destination and total 1–32; reserve independent healthy-sink capacity | P S |
+| delivery.timeoutMs / attempts | 5000 (100–30000); 5 attempts (1–10), including initial | P/T/G D |
+| delivery.retryBaseSeconds / retryMaxSeconds | 1 (1–60); 60 (1–600), maximum ≥base; bounded exponential delay with jitter ≤max, stop on exhaustion/uncertain outcome | P/T/G D |
+| delivery.circuitFailures / circuitOpenSeconds | 5 (1–20) consecutive known failures; 30 (1–600), bounded single authorised probe after interval | P D |
+| retention.rules | R approved expiry, preservation and disclosure policy references per scope/category/classification; default maximum eligible age 30 days, longer ≤365 days only explicitly approved; holds override expiry, not access | P/T/G D |
+| retention.batchItems / intervalSeconds | 100 (1–500); 300 (60–3600) | P D |
+| retention.receiptSeconds | 691200 (60–2678400), at least replaySeconds + futureSkewSeconds when lawful; if shorter required, refuse affected replay ranges | P/T/G D |
+| retention.operationSeconds / healthSeconds | 2592000 (60–31536000); 604800 (60–2592000); maximum subject to approved retention | P/T/G D |
+| query.pageItems / maxPageItems | 100 (1–500); 500 (1–500), default ≤maximum | P D |
+| query.concurrentPerPrincipal / concurrentPerPartition | 2 (1–8); 4 (1–32); shared installation connection/worker limits also apply; count outstanding query/export jobs across the principal's concurrent sessions within the partition | P/T/G D |
+| query.rangeSeconds / timeoutMs / cursorSeconds | 2678400 (60–2678400); 2000 (100–10000); 300 (10–900) | P D |
+| query.groupLimit / bucketLimit | 100 (1–100); 366 (1–366) | P D |
+| query.cacheSeconds | 0 (0–30), only permitted derived results | P D |
+| archive.formats | enum set CSV, JSON, archive; all enabled within approved disclosure policy, import archive only | P/T/G D |
+| archive.maxRecords / maxBytes / maxEncodedBytes | 10000 (1–100000); 64 MiB (1–256 MiB); 128 MiB (2–512 MiB); encoded ≥decoded, depth ≤16 | P D |
+| archive.ttlSeconds / deadlineSeconds | 3600 (60–86400); 300 (30–1800); no staging beyond current lawful expiry | P/T/G D |
+| archive.protection | R approved format/protection profile, permitted signer and recipient key references, authorised mapping/disclosure policy | P/T/G D |
+| presentation.enabled / httpEnabled / defaultPages | false / false / true when GUI enabled; boolean; GUI requires HTTP and theme/UI; embedding remains independent of pages | P S |
+| presentation.paths | six distinct protected absolute host-relative routes, defaults in §6, no credentials or query strings | P S |
+| presentation.refreshSeconds | 10 (5–60), stop when hidden/unauthorised; no unlimited polling | P D |
+| presentation.messages | approved namespaced key overrides, default en-GB catalogue, parameter contract unchanged | P D |
+| operations.mode | enum direct/http/queue; direct; explicit remote intake enable false by default; no silent downgrade | P S |
+| operations.workers / workBatchItems | 4 (1–32); 100 (1–500) | P S/D respectively |
+| operations.outboxItems / outboxBytes | 10000 (100–100000); 64 MiB (1–512 MiB); required only selected queue/reliable relay mode, stop at either bound | P S |
+| operations.recoverySeconds / deadlineSeconds / shutdownMs | 30 (5–300); 60 (5–300); 10000 (1000–60000) | P D |
+| operations.externalScheduler | false; explicit boolean binding, approved task scope and recurrence | P S |
+| protection.profile / keyReferences | R approved Cryptographic profiles and scoped key references; no key contents | P/T/G S |
+| protection.rotationCheckSeconds | 86400 (3600–604800); schedule eligibility check, never rotate without approved revision | P D |
+| time.evidenceMaxAgeSeconds / maxErrorMs | 120 (10–300); 1000 (10–1000), also respect provider validUntil and stricter policy | P/T/G D |
+| intake.pendingAgeSeconds | 30 (1–300); on expiry return qualified unavailable/loss/uncertainty, not false rejection of committed work | P D |
+
+Source registration contains source ID, trusted producer binding reference, permitted scopes, required definition versions and activation revision. Intake/retention rules contain ruleId, bounded source/category/classification/purpose selectors, allow/refuse, applicable severity/filter limit, approved policy ID/revision, expiry ceiling in seconds, allowed destinations and reference/attribute restrictions. Retention rules also identify permitted residual metadata and receipt/operation/health lifetimes; holds remain independent current authority. Match explicit selectors only; missing required policy refuses admission. Destination entries select validated binding/capability declarations, never manufacture grants, acknowledgement, region or rights support. Archive policy declares permitted fields/formats, purpose, signer/recipient references and eligible approved scope mapping. Configuration cannot grant disclosure or waive procedure.
+
+Publish effective values, origin, constraints, revision, activation state and editability in getPolicy. Validate all values and cross-field relationships (budgets, scopes, available providers, key compatibility, bounds, expiry and required evidence) before activation. Apply D changes atomically to future work; revalidate queued work at effect boundary, and apply S only after compatible controlled restart/migration. Keep previous valid revision only while current and authorised; otherwise refuse affected operations. The host supplies resource allocations, not Logging-specific reusable code. No actual secrets, unsafe default tenant, ephemeral persistence or fabricated time.
+
+<a id="design-configuration-defaults-types-and-validation"></a>
+
+#### Replay, scheduling and limits
+
+The replay horizon is measured from immutable source occurrence against qualified current time. Refuse new/repeated submissions outside approved horizon or beyond future skew, except read-only receipt reconciliation. Keep lawful scoped conflict evidence throughout eligibility; if disposal/recovery prevents proving eligibility, close the affected source/time range until reconciled. Never recreate disposed records. If trusted time is unavailable, local hand-off remains bounded; defer admission only up to pendingAgeSeconds, then report qualified refusal/loss or uncertainty. Cursor expiry/authority revision changes require fresh query. Backwards time correction cannot extend an expired grant, cursor or replay eligibility; forward step alone cannot authorise irreversible disposal.
+
+The scheduler registers bounded named handlers for retention and temporary archive cleanup every retention.intervalSeconds, diagnostic/relay recovery every operations.recoverySeconds, eligible delivery retries at the policy-calculated due time and protection eligibility checks every protection.rotationCheckSeconds. A host without Scheduler uses the documented bounded local processing and recovery service for minimum mode, not a general scheduler; external scheduled registrations require a conforming provider. Coalesce missed recurring sweeps into one bounded catch-up, never replay every missed tick. No overlap for the same scope/work identity; defer or report an already-running occurrence. Pass a monotonic deadline, checkpoint unfinished work and resume with the original identity. Disable registration or cancel future work without cancelling mandatory preservation/evidence; reconcile interrupted effects before retry. Protection migration starts only with an approved profile/revision. All manual and scheduled operations use the same authority and lifecycle rules.
+
+Operational settings are managed in Settings; locked values and provider references are read-only or lead to the responsible authorised host/Configuration surface. Do not represent these targets as operational evidence.
+
+
