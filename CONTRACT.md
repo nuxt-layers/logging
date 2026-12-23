@@ -561,3 +561,40 @@ type LoggingNavigateHandler = (intent: LoggingNavigationIntent) => void
 The proposed `@nuxt-layers/logging/presentation` entry exports `LoggingWorkspace`, `LoggingOverview`, `LoggingRecords`, `LoggingRecordDetail`, `LoggingDelivery`, `LoggingSettings` and `LoggingDataManagement`. Each screen accepts `LoggingScreenProps`, except `LoggingRecordDetail`, which accepts `LoggingRecordDetailProps`; the workspace accepts `LoggingWorkspaceProps`. Each emits `navigate` with `LoggingNavigationIntent`. There are no mandatory slots. Hosts may render individual screens or the workspace; disabling default pages does not disable the components. The presentation binding, supported Vue component types and complete selection and navigation state still require owner review before these are accepted exports.
 
 All component actions call the protected server API; hiding an action is not an authorisation decision. On scope, session or authority change, cancel obsolete requests and clear protected results and forms before requesting the new scope. Ignore late responses for the former context. Components display permitted observation time and qualified coverage and distinguish unknown, unavailable and partial results from zero or success.
+
+## Proposed command service signatures
+
+These signatures extend the producer facet for review; they do not yet complete the query projections, public error result, provider bindings or HTTP serialisation. The trusted composition binds caller identity and current authority separately from these inputs. All commands below return the qualified operation for the original request identity; an uncertain effect remains uncertain.
+
+```ts
+type TargetCommand<T> = Command & T
+type RecordTarget = { recordId: string; expectedRevision: number }
+type DeliveryTarget = { recordId: string; destinationId: string; expectedRevision: number }
+type BoundedWork = { limit: number; cursor?: string }
+
+interface LoggingService {
+  checkDestination(input: TargetCommand<{ destinationId: string; expectedRevision: number }>): Promise<Operation>
+  retryDelivery(input: TargetCommand<DeliveryTarget>): Promise<Operation>
+  reconcileDelivery(input: TargetCommand<DeliveryTarget>): Promise<Operation>
+  restrictRecord(input: TargetCommand<RecordTarget>): Promise<Operation>
+  releaseRestriction(input: TargetCommand<RecordTarget>): Promise<Operation>
+  eraseRecord(input: TargetCommand<RecordTarget>): Promise<Operation>
+  applyProviderRights(input: TargetCommand<DeliveryTarget & {
+    action: 'restrict' | 'erase' | 'recover'
+  }>): Promise<Operation>
+  runRetention(input: TargetCommand<BoundedWork>): Promise<Operation>
+  runRecovery(input: TargetCommand<BoundedWork & {
+    kind: 'intake' | 'delivery' | 'relay' | 'archive' | 'all'
+  }>): Promise<Operation>
+  runProtectionMigration(input: TargetCommand<BoundedWork & {
+    profileRef: string
+    keyRefs: readonly string[]
+    expectedRevision: number
+  }>): Promise<Operation>
+  withdrawExport(input: TargetCommand<{ exportId: string; expectedRevision: number }>): Promise<Operation>
+  getOperation(input: { scope: Scope; operationId: string }): Promise<Operation>
+  cancelOperation(input: TargetCommand<{ operationId: string; expectedRevision: number }>): Promise<Operation>
+}
+```
+
+Validate command scope, purpose, stable request identity and current authority before each effect. Expected revision is mandatory where a mutable target is specified. Same scoped request identity and immutable input reconciles the original outcome; different input or initiator is a conflict. Provider rights require independently qualified provider evidence and do not imply completion of local rights, or conversely. Cancellation affects remaining work only and reports committed and uncertain effects. Status reads require operation-read authority and current authority over the underlying action.
