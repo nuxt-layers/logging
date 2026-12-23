@@ -152,3 +152,19 @@ The following source-owned codes and retry guidance are defined by the conceptua
 - Reconcile every consumed provider interface and supported version with its owner. Authentication's root contract identifies target version 2 while its capability declaration advertises version 1. Audit has stated non-tenant evidence prerequisites. Booking-facing provider facets do not by themselves establish Logging compatibility. Observability, Privacy and Workflow contracts could not be retrieved in this review; confirm publication and use their designs in the interim.
 - Reconcile the producer definition and receipt structures with the full current design, including required attributes, approved references, retry vocabulary and initial scope. Preserve compatible producer behaviour; explicitly identify any proposed change requiring migration.
 - Complete the machine-readable capability declaration only after provider contract versions and interface names have been reconciled. No package manifest, implementation, release or acceptance is established here.
+
+## Scoped diagnostic ownership
+
+A committed diagnostic is bound to the verified installation and exactly one ownership partition. The following describes the target scope value; trusted context and authorisation decisions remain server-supplied and a selector is never proof of authority.
+
+```ts
+type DiagnosticScope =
+  | { installationId: string; authorityDomain: 'installation'; scopeKind: 'installation-system'; tenantId?: never; ownerGroupId?: never }
+  | { installationId: string; authorityDomain: 'application'; scopeKind: 'tenant'; tenantId: string; ownerGroupId?: never }
+  | { installationId: string; authorityDomain: 'application'; scopeKind: 'group' | 'personal-tenant'; tenantId: string; ownerGroupId: string }
+  | { installationId: string; authorityDomain: 'application'; scopeKind: 'personal-installation'; tenantId?: never; ownerGroupId: string }
+```
+
+Scope is immutable for a committed diagnostic and its dependent work. Queries select one partition; access to descendants or shared scope requires separate decisions for each target. The source selector is bounded and cannot broaden the caller's authority. Source, producer and scope must be independently verified, not inferred from diagnostic content or membership. Source ownership of underlying facts is unchanged.
+
+For stored records, lifecycle revision begins at 1 and advances on each committed lifecycle state change. Active records may become restricted, expired or erased. Restricted records may become active only after all applicable restrictions are explicitly released and retention and disclosure remain valid. Restricted records may expire or be erased subject to preservation authority. Expired and erased payloads must not be reconstructed or restored. Holds are authority overlays. A record is visible as stored only after confirmed commitment; acceptance and destination delivery are separate outcomes.
