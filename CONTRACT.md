@@ -528,3 +528,36 @@ interface Command {
 ```
 
 Queries use half-open UTC intervals. Each filter's values are ORed and distinct filters are ANDed. The default order is descending time with descending scoped record ID as tie-breaker. The current authority and field permissions govern every result. Cursors bind the full authorised query, authority and policy revisions, session or producer context and snapshot cutoff. A changed binding is rejected. Destination filters require delivery authority; span requires a trace. Query limits, command identity and lifecycle behaviour remain as specified above. These interfaces do not grant access or replace a verified caller binding.
+
+## Proposed presentation component interface
+
+The following target entry point and names are proposed for contract review. They describe optional presentation; no package export or component implementation is currently available. The host supplies an authenticated session, selected scope, theme and locale through the Logging presentation composition. Component props select context and never establish authority.
+
+```ts
+type LoggingScreen = 'overview' | 'records' | 'record-detail' | 'delivery' | 'settings' | 'data-management'
+
+interface LoggingNavigationIntent {
+  screen: LoggingScreen
+  scope: DiagnosticScope
+  recordId?: string
+}
+
+interface LoggingScreenProps {
+  scope: DiagnosticScope
+  locale?: string
+}
+
+interface LoggingRecordDetailProps extends LoggingScreenProps {
+  recordId: string
+}
+
+interface LoggingWorkspaceProps extends LoggingScreenProps {
+  initialScreen?: LoggingScreen
+}
+
+type LoggingNavigateHandler = (intent: LoggingNavigationIntent) => void
+```
+
+The proposed `@nuxt-layers/logging/presentation` entry exports `LoggingWorkspace`, `LoggingOverview`, `LoggingRecords`, `LoggingRecordDetail`, `LoggingDelivery`, `LoggingSettings` and `LoggingDataManagement`. Each screen accepts `LoggingScreenProps`, except `LoggingRecordDetail`, which accepts `LoggingRecordDetailProps`; the workspace accepts `LoggingWorkspaceProps`. Each emits `navigate` with `LoggingNavigationIntent`. There are no mandatory slots. Hosts may render individual screens or the workspace; disabling default pages does not disable the components. The presentation binding, supported Vue component types and complete selection and navigation state still require owner review before these are accepted exports.
+
+All component actions call the protected server API; hiding an action is not an authorisation decision. On scope, session or authority change, cancel obsolete requests and clear protected results and forms before requesting the new scope. Ignore late responses for the former context. Components display permitted observation time and qualified coverage and distinguish unknown, unavailable and partial results from zero or success.
