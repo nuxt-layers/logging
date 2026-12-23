@@ -239,3 +239,362 @@ Operational settings are managed in Settings; locked values and provider referen
 
 the host binds Logging's producer declaration and submit/submitDurable/getReceipt contract; map warning to warn and critical to fatal, retain info/error. Generate stable eventId per fact, category operational, source temporal-gateway, definition version 1, approved purpose/classification/retention/disclosure/preservation reference and occurrence-time evidence. No qualified occurrence time: only a bounded local degraded diagnostic, or source-authorised host observed time explicitly marked unknown; no fabricated source time. No diagnostic is a custody receipt or authority.
 Gateway uses the existing LoggingService signatures unchanged; source binds stable eventId, versioned definitions, scoped context and approved policies before submit; no new producer interface, no unqualified time presented as verified, no change to existing Booking semantics.
+
+## Supplemental target behaviour
+
+The following approved design details extend the inventory above. They do not complete the TypeScript signatures or provider bindings; this contract remains incomplete pending the outstanding work listed above.
+
+#### State transitions and operator intervention
+
+| Object | Permitted transitions and conditions |
+|---|---|
+| Submission | Pending → filtered, rejected, throttled, unavailable, accepted/unconfirmed or uncertain; accepted/unconfirmed → accepted/committed, unavailable or uncertain. Acceptance means validated admission, not persistence; only confirmed commitment exposes a stored record. Reconcile uncertainty with original identity. Missing receipt does not establish loss/non-commit. |
+| Record | Active → restricted, expired or erased; restricted → active only on explicit authorised release of all applicable restrictions with valid retention/disclosure; restricted → expired or erased only with preservation authority. Expired/erased are terminal for payload. Holds are authority overlays, not another record state. |
+| Delivery | Eligible → pending attempt → delivered, refused, unavailable, exhausted or uncertain. Delivered means configured qualified acknowledgement, not independent persistence. Retry known eligible non-delivery under policy and stable identity. Reconcile uncertainty to delivered or known non-delivery, or retain uncertainty. Removed/revoked destinations stop new attempts. |
+| Operation | Pending → running → completed, refused, blocked, unavailable, failed, cancelled, partially completed or uncertain. Report established effects and counts. Terminal results are immutable; reconcile uncertainty using original identity or initiate an authorised new command for a new effect. |
+| Archive | Pending → staging/validating → ready (export), completed/partially completed (import), refused, failed, cancelled, withdrawn, expired or uncertain. Verify global integrity and scope before import commitment; qualified per-record conflicts may produce partial results. Never release withdrawn/expired content. |
+
+Operators may release restrictions, check approved destinations, run bounded recovery or approved protection migration, withdraw exports and cancel cancellable work. Withdrawal is a new protected command against the export revision: stop new release atomically, fence active transfers at the next bounded boundary, withdraw content and dispose staging when lawful; preserve evidence and distinguish already delivered bytes. Protection migration requires approved profile, key authority and scope; retain authorised historical readability, no partial unauthenticated output or arbitrary key operation. Cancel only future/uncommitted work at safe checkpoints; stop further disclosure and attempts, never reverse committed effects or claim cancellation of uncertain external effects. Retention and mandatory evidence obligations continue. Resolve cancellation/completion races against committed state. Recovery reconciles interrupted intake, outbox, lifecycle and delivery using original identities and current authority; return counts and continuation. Destination checks verify approved connection reachability, authentication and supported acknowledgements without arbitrary URLs, test payloads or fabricated delivery.
+
+
+
+#### Common API values
+
+| Value | Required contents |
+|---|---|
+| DiagnosticScope | Required installationId, authorityDomain (installation/application), scopeKind (installation-system, tenant, group, personal-tenant or personal-installation); tenantId required for tenant/group/personal-tenant and absent otherwise; ownerGroupId required for group/personal-tenant/personal-installation and absent otherwise. installation-system uses installation authority; other kinds use application authority. Server-resolved and immutable for committed diagnostics and dependent work; same scope semantics as Audit, without a shared persistence or runtime dependency. |
+| Scope | Exact requested DiagnosticScope and optional bounded source selector. Queries select one partition; explicit descendant or shared-scope authority is evaluated separately for each target partition, never a wildcard. No source selector means only sources permitted in that partition. Request selectors are not claims of authority. Submission binds the verified originating source. |
+| RecordQuery | Scope, UTC from/to; optional time basis, supported filters, sort, page size and cursor as defined in investigation/coverage rules |
+| Page | Permitted items, next cursor or end, snapshot cutoff, observation TimeObservation, coverage and omissions |
+| Receipt | Status (pending, filtered, accepted, rejected, throttled, unavailable, uncertain), durability (unconfirmed or committed), safe code if applicable, eventId and record ID when known; available receipt/acceptance observations, selected hand-off guarantee and qualified retry guidance. Committed requires durable evidence; filtered is not failure or accepted record. |
+| BatchReceipt | Bounded ordered Receipt list, input count and observation; no atomicity across items. |
+| Command | Request ID, scope, action-specific immutable inputs, purpose/reason code for protected changes, expected revision for mutable targets and independent approval reference where required; trusted caller separately bound |
+| Operation | Operation ID, request ID, scope, action, immutable target, revision, state from lifecycle table, safe code, initiation/start/last observation/completion times as available, permitted result/evidence reference, progress counts (total if known, processed, completed, refused, uncertain), cancellable flag and next cursor where applicable; import adds duplicates; retention adds held/disposed counts |
+| OperationQuery | Scope, bounded UTC from/to, page size and optional cursor, action and status filters |
+| Policy | Permitted effective and inherited configuration values, approved rules, policy references, revisions, limits, provenance, authority, editability and activation requirements/status |
+| Health | Scope, interval and observation epoch, per-feature readiness, qualified counts, loss, backlog age and utilisation, latency, sink health, last recovery, effective revision, time evidence and coverage per investigation/coverage rules |
+
+Cursors bind the authorised request as specified in the investigation rules. The event uniqueness key is the complete DiagnosticScope, originating source and eventId; a receipt additionally binds the originating verified producer principal. Separate partitions may reuse source event IDs without collision or cross-disclosure. A different producer claiming an existing scoped event cannot obtain its receipt or replace it. Identical authorised retries reconcile; conflicting reuse is refused. Command request identity binds partition, action and requestId, with immutable initiator and input verified on retry; an independently authorised operator may inspect or reconcile existing work through its proper operation controls, not impersonate the initiator. Replay eligibility and lawful deduplication evidence must prevent reacceptance of committed/disposed events after receipt expiry. Where prior disposition cannot be established, refuse replay. Do not extend retention solely to preserve receipts.
+
+
+#### Additional public projections
+
+The named values below are Logging-owned bounded results, not additional authoritative domain records. Every projection is filtered by current operation, resource and field authority, with observation time and coverage or omissions where relevant.
+
+| Model | Required information |
+|---|---|
+| Diagnostic summary | Scope and filter binding, count/time basis, permitted totals, grouping and optional time buckets, observation TimeObservation, cutoff, coverage and omissions; unknown counts remain unknown. |
+| Destination status | Scoped destination ID, approved type/connection reference and capabilities, activation revision, health (ready, degraded, unavailable, unknown, disabled), pending/backlog and latest check/attempt/acknowledgement evidence where permitted, observation and coverage; no credentials. |
+| Source discovery item | Verified source ID permitted for declared purpose, eligible definition revisions and qualified coverage state where permitted; no unrelated identity attributes/grants. |
+| DiagnosticDefinition | Source, code, version, category, permitted severities, operations, attribute definitions, reference/correlation fields, classification/purpose/policy constraints, optional source message reference, effective revision and active/retired state; immutable semantics. |
+| Presentation access | Workspace scope, permitted screens, fields and actions, applicable assurance requirements, observation TimeObservation; no authority independent of the current server decision. |
+| Export result | Export ID/revision, scoped authorised format, content or bounded stream, selected fields, filters, cutoff, count, limits, observation, coverage and expiry; content available only while authorised. |
+| Import status | Scoped import ID, operation reference, accepted/duplicate/refused/uncertain counts, safe validation results and original provenance where permitted. |
+
+
+
+#### Scheduled operations
+
+| Handler purpose | Required permission | Bounded input and result |
+|---|---|---|
+| Retention processing | logging.retention:run | Approved scope and batch/cursor limits; return qualified Operation, counts and continuation where permitted. |
+| Delivery retry and reconciliation | logging.delivery:retry or logging.delivery:reconcile, respectively | Approved destination/record scope and batch limits; return per-work qualified outcomes and remaining work, preserving uncertainty until reconciled. |
+| Diagnostic processing recovery | logging.recovery:run | Approved scope and batch limits; return recovered, pending, refused or uncertain work counts and continuation. Revalidate original operation authority before protected effects. |
+| Temporary archive cleanup | logging.retention:run | Approved scope, expiry and batch limits; return qualified disposal outcomes and continuation, subject to current preservation constraints. |
+| Cryptographic rotation and migration | logging.protection:rotate | Approved scope, protection profile, key references, revision and batch limits; return qualified migration outcomes, remaining work and evidence references. Key custody and approval remain with their owners. |
+
+Named handlers use the invocation model in [data model](#design-data-model-scheduled-invocation) and the execution rules in [functional design](#design-functional-design-scheduled-execution). Exact registration names and signatures belong in the public contract; stable handler identities must not change incompatibly.
+
+
+
+## Additional target transport, query and presentation requirements
+
+The following approved design provisions clarify behaviour but do not, by themselves, complete the public TypeScript service, binding or component signatures. Those gaps remain subject to the outstanding contract preparation above.
+
+#### Investigation, coverage and reporting
+
+Structured queries select one authorised ownership partition as defined in §4, half-open UTC range [from, to), occurrence or receipt time (default occurrence), exact optional source, code, severity, category, operation, correlation, trace/span, typed resource, lifecycle, destination and live/imported filters. Repeated values within a filter are ORed; distinct filters ANDed. Default time descending then scoped record ID descending; time ascending and severity (fatal, error, warn, info, debug) then time descending also supported. Destination filtering needs delivery authority; trace/span and associations need field authority; span requires trace. Cursor binds installation, ownership partition, verified actor/session or producer context, purpose, authority/policy revision, filters, sort and cutoff; expire/refuse changed binding. Filter before reading, paging and aggregating. Correlation never searches an unauthorised partition. Refuse unavailable authority or return only explicitly authorised partial coverage; never disclose inaccessible existence.
+
+Summaries use the same rules: total retained records, severity counts and optional grouping by source, category, code, lifecycle, origin or destination outcome (delivery grant required). Return at most 100 groups; qualify other/omitted counts. Optional UTC buckets of 1 minute, 1 hour or 1 day, at most 366, count records in half-open intervals. Rates divide qualified counts by actual elapsed seconds; unknown or zero-duration intervals yield unknown. Distinct record counts are not inflated by attempts. Include cutoff, units, time basis, coverage and observed source count. Reporting consumes source-owned projections and native exports; it owns reusable reports, schedules and wider analysis. General discovery is off.
+
+Health distinguishes readiness per feature, admitted, committed, filtered, refused, throttled, detectable loss and unknown coverage; report queue utilisation, oldest pending age, commit latency, destination backlog/outcomes, last recovery, effective revision, time quality and interval. Counters are scoped within named observation epochs; resets and missing integrations qualify coverage. Never infer source activity or exact loss from gaps. Keep bounded minute/hour operational summaries under approved retention. Observability consumes approved redacted counts, durations and health, not diagnostic payload; it owns metric/trace histories, alerts and notification. No Logging alert or tracing engine.
+
+Internal caching of safe derived summaries and authorised metadata is optional, off by default; maximum 30 seconds under provider freshness. Bind installation, ownership partition, actor/session or producer context, purpose, source, permitted fields, policy/authority revision and query. Invalidate on relevant commits, scope/session change, revocation and policy/definition changes. Never cache secrets, raw diagnostics, uncertain receipts, destructive authority or holds. Bypass if validity cannot be established; query the owner store within normal limits. No required Caching service or durable cache.
+
+
+### HTTP API
+
+
+#### Transport mappings
+
+Paths are relative to `/api/logging`. The [typed operations](#design-public-interfaces) define inputs, outputs and permissions; [security](#design-security) and the [error catalogue](#design-error-catalogue) govern every mapping. GET requests use validated path and query inputs; commands use bounded validated bodies and stable request identity; archive upload and download use bounded streams. The server supplies trusted caller context.
+
+See the combined [typed operation and HTTP mapping](#design-public-interfaces). Every listed mapping uses the same operation contract; relay and scheduled handlers are trusted server ports only.
+
+HTTP returns 200 for successful reads, completed operations, filtered receipts and known committed diagnostics; 202 for qualified pending work or admitted/unconfirmed storage only. A valid batch returns ordered per-item receipts (202 if any pending/unconfirmed, otherwise 200); malformed outer batch fails normally. Use 400 invalid input, 401 missing authentication, 403 denied action/insufficient assurance, 404 absent/concealed resource, 409 identity/revision conflict or blocked command, 413 excess size, 415 unsupported media, 429 throttling, 503 unavailable dependency or unresolved commitment. Preserve qualified outcome; unknown commit/provider effect is never confirmed success.
+
+The host may disable the HTTP API and separately enable remote service diagnostic submission (off by default). Remote HTTP requires verified producer identity and scope, including trustworthy delegated context where applicable. Browser sessions cannot assert producer identity; any browser diagnostic submission uses a protected, rate-limited host producer.
+
+HTTP single-record submission selects handoff (default) or durable mode; batch submission is handoff only. Network and authentication latency are outside local synchronous guarantees. Reject incompatible versions, malformed/oversized input and unsupported media before effects. Apply anti-forgery, session controls, encoding, rate/size limits and server authorisation. No direct API, typed call, relay or scheduler may bypass required policy, procedure, assurance or independent evidence. Logging owns [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) responses and status mapping using only Error Normalisation's approved public projection and safe source-owned facts.
+
+
+#### Common workspace behaviour
+
+Design intuitive, visually appealing and readily understandable screens: purpose, information hierarchy, available actions and navigation must be visually evident without reliance on colour or icons alone. Use a responsive operational workspace with consistent icon-led, labelled section navigation, clear headings, semantic status indicators, grouped filters and controls, and accessible record views. Prioritise task completion, legibility, discoverability and predictable interactions across devices and input methods; avoid unnecessary complexity. Use UI Library components and Theme Manager's semantic tokens under the [Presentation Standard](../../standards/presentation-standard.md), including conformance to the governing published WCAG Level AA baseline (currently WCAG 2.2), keyboard and touch operation, assistive technology, localised messages and formatting, light/dark modes and container-aware reflow. Review the published standard at release; adopt successor requirements through the governing Presentation Standard, never treat a working draft as a conformance standard. Preserve equivalent authorised functionality at desktop, tablet and mobile widths. The host controls route placement, navigation and branding and may disable the workspace without disabling the core.
+
+All data and commands use the public [HTTP mappings](#design-http-api) through Logging's typed client. getAccess projects Authorisation decisions using verified Identity and Authentication context. Host selects the active context; Logging presents the authorised current scope label, never an unrestricted tenant/group directory. Navigation, routes, panels, fields and controls are permission-addressable. On account/session, tenant/group or authority change, cancel obsolete requests and subscriptions, clear records, filters, cursors, charts, pending downloads, cached results and command forms before loading the new scope; reject late responses from the previous context. Independently embedded instances and concurrent tabs retain isolated interaction state, never share protected browser storage or cached responses. Direct navigation and APIs remain server-authorised; no workspace grant implies record access. Open first permitted screen if Overview unavailable; refuse access if none.
+
+Each screen presents its permitted scope, observation time, coverage and freshness where applicable. Use bounded server-side queries, stable cursor pagination, debounced filters and bounded refresh; cancel superseded requests and do not fetch hidden data. Preserve permitted filter context on navigation without putting sensitive data in URLs. Distinguish loading, empty, partial, stale, restricted, unavailable, degraded and unknown results; never present missing data as zero or success. Show actionable localised errors and retry only where safe.
+
+Protected commands show target scope, purpose, consequences, applicable preservation constraints, required assurance and approval before submission. Use explicit confirmation for consequential changes, stable request identity and revision checks. Show pending, completed, refused, blocked, unavailable and uncertain outcomes; track authorised results with bounded refresh and allow safe reconciliation rather than blind resubmission. Recheck access before displaying results or downloading data.
+
+
+#### Screen definitions
+
+These are default protected routes. All six screens require `logging.presentation:read` and the listed operation grants. Partial grants expose only permitted panels and actions. Each screen uses its corresponding stable [help context](#design-help-context-and-topic-coverage) and [message family](#design-internationalisation-message-coverage), equally in embedded mode.
+
+
+##### Overview — `/admin/logging`
+
+| Aspect | Requirement |
+|---|---|
+| Purpose | Assess operational diagnostic health and identify issues requiring investigation. |
+| Presentation | Scoped totals, severity distribution, time buckets/grouping, recent errors/fatal diagnostics, filtered/refused/loss counts, queue utilisation, backlog, latency, destination health and qualified coverage. Accessible chart/table, distinct readiness states and observation epoch. |
+| Interaction and behaviour | Select permitted source, time range/basis, supported group/bucket; refresh or bounded visible refresh, drill down to explorer/delivery with authorised filters. Disable unavailable links. Show unknown counts and partial coverage explicitly. |
+| Public operations | `getSources`, `getSummary`, `queryRecords`, `getHealth`, `getSinks`. |
+| Permissions | `logging:read` for diagnostic totals and recent records; `logging.health:read` for health; `logging.delivery:read` for destination information. Source discovery uses the applicable panel's permission and purpose. |
+
+
+##### Diagnostic explorer — `/admin/logging/records`
+
+| Aspect | Requirement |
+|---|---|
+| Purpose | Find and compare relevant diagnostic records within authorised scope. |
+| Presentation | Paginated records with permitted occurrence/receipt time, severity, source, code and definition meaning, category, operation, origin and qualified lifecycle/delivery state. Responsive table, sortable supported columns, scoped filter controls and active filter summary. |
+| Interaction and behaviour | Exact filters for source, code, operation, reference, correlation, trace/span, lifecycle, destination, severity, category and origin; select time basis/range and supported stable sorting. Cursor navigation, clear/reset filters, preserve permitted context. Inspect source definitions, open record detail and follow authorised related records. |
+| Public operations | `getSources`, `getSourceDefinitions`, `queryRecords`, `getRecord`. |
+| Permissions | `logging:read`; delivery and policy details require their corresponding read permissions where applicable. |
+
+
+##### Record detail — `/admin/logging/records/:id`
+
+| Aspect | Requirement |
+|---|---|
+| Purpose | Understand a diagnostic's origin, meaning, handling and qualified outcome. |
+| Presentation | Permitted structured fields, source definition/version, producer and initiating actor provenance where authorised, resource/correlation/trace references, occurrence/receipt/commit times and quality, policy references, persistence, attempts, lifecycle and import provenance. Label histories, gaps, transformations and restriction state. |
+| Interaction and behaviour | Return to the preserved explorer context, navigate to related permitted records, inspect destination and policy projections, and open applicable data-management or delivery actions with the record selected. Restricted or erased content is not reconstructed. |
+| Public operations | `getRecord`, `getSourceDefinitions`, `queryRecords`, `queryDelivery`, `getPolicy`; lifecycle history through the permitted record projection. |
+| Permissions | `logging:read`; `logging.delivery:read` and `logging.policy:read` for protected delivery and policy projections; relevant command grants for linked actions. |
+
+
+##### Delivery and destinations — `/admin/logging/delivery`
+
+| Aspect | Requirement |
+|---|---|
+| Purpose | Diagnose destination failures and manage safe delivery recovery. |
+| Presentation | Permitted destination status, backlog, attempts, acknowledgement evidence, failure and uncertainty codes, retry eligibility and observation coverage. Distinguish stored diagnostics from delivered diagnostics. |
+| Interaction and behaviour | Filter by destination, source, time and outcome; inspect attempts and record links. Check approved destination, retry known eligible non-delivery or reconcile uncertainty, with revision, confirmation, assurance and current policy. Track qualified operation state and cancel eligible future work. Never imply successful delivery from acceptance or check. |
+| Public operations | `getSinks`, `queryDelivery`, `getHealth` where authorised, `getRecord`, `checkDestination`, `retryDelivery`, `reconcileDelivery`, `getOperation`, `cancelOperation`. |
+| Permissions | `logging.delivery:read`; `logging.health:read` for health, `logging:read` for record links; `logging.delivery:check`, `logging.delivery:retry`, `logging.delivery:reconcile` for commands; `logging.operations:read` and underlying authority for status, `logging.operations:cancel` plus underlying authority for cancellation. |
+
+
+##### Settings — `/admin/logging/settings`
+
+| Aspect | Requirement |
+|---|---|
+| Purpose | Understand and request authorised changes to effective Logging settings. |
+| Presentation | The named [configuration settings](#design-configuration), permitted effective/inherited values, scope, authority, revision, constraints and activation status. Distinguish read-only settings, dynamic changes and restart/migration requirements. Never display secrets or private key material. |
+| Interaction and behaviour | Select scope, inspect effective/inherited values and constraints, edit eligible values with typed controls and validation, review expected revision and approval. Show policy-owner disposition and activation/restart; retain valid effective revision until activation. For approved protection change show migration progress, run bounded authorised migration or cancel remaining work. Host-owned settings are read-only or link to the authorised surface. |
+| Public operations | `getPolicy`, `updatePolicy`, `getOperation`, `runProtectionMigration`, `cancelOperation` where eligible. |
+| Permissions | `logging.policy:read`; `logging.policy:change` for changes; `logging.protection:rotate` for approved migration; `logging.operations:read` and underlying authority for status, `logging.operations:cancel` plus underlying authority for cancellation. |
+
+
+##### Data management — `/admin/logging/data-management`
+
+| Aspect | Requirement |
+|---|---|
+| Purpose | Perform governed data portability and lifecycle operations. |
+| Presentation | Permitted export criteria and formats, archive selection and validation results, import counts and provenance, retention and preservation status, restriction and erasure outcomes, provider-rights actions and scoped operation history. |
+| Interaction and behaviour | Select scope, fields, query and purpose; request export, track readiness, retrieve before expiry or withdraw future release. Upload archive with approved mapping/approval; show validation, counts and refusals. Inspect preservation/revision before restriction, release, erasure or provider rights. Run bounded retention/recovery, monitor progress and cancel eligible work. No committed effect is reversed. |
+| Public operations | `queryRecords`, `getRecord`, `getPolicy`, `exportRecords`, `getExport`, `withdrawExport`, `importArchive`, `getImport`, `runRetention`, `runRecovery`, `restrictRecord`, `releaseRestriction`, `eraseRecord`, `applyProviderRights`, `queryOperations`, `getOperation`, `cancelOperation`. |
+| Permissions | At least one applicable data-management permission; expose each operation only with its [public operation grant](#design-public-interfaces). `logging:read` and `logging.policy:read` govern record and policy projections. `logging.operations:read` and underlying authority govern operation history and status. |
+
+
+
+## Proposed typed query and operation building blocks
+
+These types extend the existing producer facet without altering its signatures. They define additional target shapes for review; they do not yet specify all service operations or provider interfaces.
+
+```ts
+type TimeObservation =
+  | { instant: Instant; evidence: TimeEvidence }
+  | { instant?: never; evidence: TimeEvidence & { quality: 'unknown' } }
+
+type RecordState = 'active' | 'restricted' | 'expired' | 'erased'
+type DeliveryOutcome = 'pending' | 'delivered' | 'refused' | 'unavailable' | 'exhausted' | 'uncertain'
+type OperationState = 'pending' | 'running' | 'completed' | 'refused' | 'blocked'
+  | 'unavailable' | 'failed' | 'cancelled' | 'partially-completed' | 'uncertain'
+
+interface Scope {
+  partition: DiagnosticScope
+  sources?: readonly string[]
+}
+
+interface RecordQuery {
+  scope: Scope
+  from: Instant
+  to: Instant
+  timeBasis?: 'occurrence' | 'receipt'
+  source?: readonly string[]
+  code?: readonly string[]
+  severity?: readonly Severity[]
+  category?: readonly string[]
+  operation?: readonly string[]
+  correlationId?: string
+  traceId?: string
+  spanId?: string
+  references?: readonly ResourceReference[]
+  lifecycle?: readonly RecordState[]
+  destinationId?: readonly string[]
+  origin?: 'live' | 'imported'
+  sort?: 'time-desc' | 'time-asc' | 'severity'
+  pageSize?: number
+  cursor?: string
+}
+
+interface DeliveryAttempt {
+  destinationId: string
+  deliveryId: string
+  attemptId: string
+  attemptNumber: number
+  revision: number
+  attemptedAt: TimeObservation
+  outcome: DeliveryOutcome
+  acknowledgementLevel?: string
+  acknowledgedAt?: TimeObservation
+  evidenceRef?: string
+  providerReportedAt?: TimeObservation
+}
+
+interface OperationQuery {
+  scope: Scope
+  from: Instant
+  to: Instant
+  pageSize?: number
+  cursor?: string
+  actions?: readonly string[]
+  states?: readonly OperationState[]
+}
+
+interface OperationProgress {
+  total?: number
+  processed: number
+  completed: number
+  refused: number
+  uncertain: number
+  duplicates?: number
+  held?: number
+  disposed?: number
+}
+
+interface Operation {
+  id: string
+  requestId: string
+  scope: DiagnosticScope
+  action: string
+  target: string
+  revision: number
+  state: OperationState
+  code?: string
+  initiatedAt: TimeObservation
+  startedAt?: TimeObservation
+  observedAt: TimeObservation
+  completedAt?: TimeObservation
+  resultRef?: string
+  evidenceRef?: string
+  progress: OperationProgress
+  cancellable: boolean
+  nextCursor?: string
+}
+
+interface Command {
+  requestId: string
+  scope: Scope
+  purpose: string
+  reason?: string
+  expectedRevision?: number
+  approvalRef?: string
+}
+```
+
+Queries use half-open UTC intervals. Each filter's values are ORed and distinct filters are ANDed. The default order is descending time with descending scoped record ID as tie-breaker. The current authority and field permissions govern every result. Cursors bind the full authorised query, authority and policy revisions, session or producer context and snapshot cutoff. A changed binding is rejected. Destination filters require delivery authority; span requires a trace. Query limits, command identity and lifecycle behaviour remain as specified above. These interfaces do not grant access or replace a verified caller binding.
+
+## Proposed presentation component interface
+
+The following target entry point and names are proposed for contract review. They describe optional presentation; no package export or component implementation is currently available. The host supplies an authenticated session, selected scope, theme and locale through the Logging presentation composition. Component props select context and never establish authority.
+
+```ts
+type LoggingScreen = 'overview' | 'records' | 'record-detail' | 'delivery' | 'settings' | 'data-management'
+
+interface LoggingNavigationIntent {
+  screen: LoggingScreen
+  scope: DiagnosticScope
+  recordId?: string
+}
+
+interface LoggingScreenProps {
+  scope: DiagnosticScope
+  locale?: string
+}
+
+interface LoggingRecordDetailProps extends LoggingScreenProps {
+  recordId: string
+}
+
+interface LoggingWorkspaceProps extends LoggingScreenProps {
+  initialScreen?: LoggingScreen
+}
+
+type LoggingNavigateHandler = (intent: LoggingNavigationIntent) => void
+```
+
+The proposed `@nuxt-layers/logging/presentation` entry exports `LoggingWorkspace`, `LoggingOverview`, `LoggingRecords`, `LoggingRecordDetail`, `LoggingDelivery`, `LoggingSettings` and `LoggingDataManagement`. Each screen accepts `LoggingScreenProps`, except `LoggingRecordDetail`, which accepts `LoggingRecordDetailProps`; the workspace accepts `LoggingWorkspaceProps`. Each emits `navigate` with `LoggingNavigationIntent`. There are no mandatory slots. Hosts may render individual screens or the workspace; disabling default pages does not disable the components. The presentation binding, supported Vue component types and complete selection and navigation state still require owner review before these are accepted exports.
+
+All component actions call the protected server API; hiding an action is not an authorisation decision. On scope, session or authority change, cancel obsolete requests and clear protected results and forms before requesting the new scope. Ignore late responses for the former context. Components display permitted observation time and qualified coverage and distinguish unknown, unavailable and partial results from zero or success.
+
+## Proposed command service signatures
+
+These signatures extend the producer facet for review; they do not yet complete the query projections, public error result, provider bindings or HTTP serialisation. The trusted composition binds caller identity and current authority separately from these inputs. All commands below return the qualified operation for the original request identity; an uncertain effect remains uncertain.
+
+```ts
+type TargetCommand<T> = Command & T
+type RecordTarget = { recordId: string; expectedRevision: number }
+type DeliveryTarget = { recordId: string; destinationId: string; expectedRevision: number }
+type BoundedWork = { limit: number; cursor?: string }
+
+interface LoggingService {
+  checkDestination(input: TargetCommand<{ destinationId: string; expectedRevision: number }>): Promise<Operation>
+  retryDelivery(input: TargetCommand<DeliveryTarget>): Promise<Operation>
+  reconcileDelivery(input: TargetCommand<DeliveryTarget>): Promise<Operation>
+  restrictRecord(input: TargetCommand<RecordTarget>): Promise<Operation>
+  releaseRestriction(input: TargetCommand<RecordTarget>): Promise<Operation>
+  eraseRecord(input: TargetCommand<RecordTarget>): Promise<Operation>
+  applyProviderRights(input: TargetCommand<DeliveryTarget & {
+    action: 'restrict' | 'erase' | 'recover'
+  }>): Promise<Operation>
+  runRetention(input: TargetCommand<BoundedWork>): Promise<Operation>
+  runRecovery(input: TargetCommand<BoundedWork & {
+    kind: 'intake' | 'delivery' | 'relay' | 'archive' | 'all'
+  }>): Promise<Operation>
+  runProtectionMigration(input: TargetCommand<BoundedWork & {
+    profileRef: string
+    keyRefs: readonly string[]
+    expectedRevision: number
+  }>): Promise<Operation>
+  withdrawExport(input: TargetCommand<{ exportId: string; expectedRevision: number }>): Promise<Operation>
+  getOperation(input: { scope: Scope; operationId: string }): Promise<Operation>
+  cancelOperation(input: TargetCommand<{ operationId: string; expectedRevision: number }>): Promise<Operation>
+}
+```
+
+Validate command scope, purpose, stable request identity and current authority before each effect. Expected revision is mandatory where a mutable target is specified. Same scoped request identity and immutable input reconciles the original outcome; different input or initiator is a conflict. Provider rights require independently qualified provider evidence and do not imply completion of local rights, or conversely. Cancellation affects remaining work only and reports committed and uncertain effects. Status reads require operation-read authority and current authority over the underlying action.
