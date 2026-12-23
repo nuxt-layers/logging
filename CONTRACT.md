@@ -420,3 +420,111 @@ These are default protected routes. All six screens require `logging.presentatio
 | Permissions | At least one applicable data-management permission; expose each operation only with its [public operation grant](#design-public-interfaces). `logging:read` and `logging.policy:read` govern record and policy projections. `logging.operations:read` and underlying authority govern operation history and status. |
 
 
+
+## Proposed typed query and operation building blocks
+
+These types extend the existing producer facet without altering its signatures. They define additional target shapes for review; they do not yet specify all service operations or provider interfaces.
+
+```ts
+type TimeObservation =
+  | { instant: Instant; evidence: TimeEvidence }
+  | { instant?: never; evidence: TimeEvidence & { quality: 'unknown' } }
+
+type RecordState = 'active' | 'restricted' | 'expired' | 'erased'
+type DeliveryOutcome = 'pending' | 'delivered' | 'refused' | 'unavailable' | 'exhausted' | 'uncertain'
+type OperationState = 'pending' | 'running' | 'completed' | 'refused' | 'blocked'
+  | 'unavailable' | 'failed' | 'cancelled' | 'partially-completed' | 'uncertain'
+
+interface Scope {
+  partition: DiagnosticScope
+  sources?: readonly string[]
+}
+
+interface RecordQuery {
+  scope: Scope
+  from: Instant
+  to: Instant
+  timeBasis?: 'occurrence' | 'receipt'
+  source?: readonly string[]
+  code?: readonly string[]
+  severity?: readonly Severity[]
+  category?: readonly string[]
+  operation?: readonly string[]
+  correlationId?: string
+  traceId?: string
+  spanId?: string
+  references?: readonly ResourceReference[]
+  lifecycle?: readonly RecordState[]
+  destinationId?: readonly string[]
+  origin?: 'live' | 'imported'
+  sort?: 'time-desc' | 'time-asc' | 'severity'
+  pageSize?: number
+  cursor?: string
+}
+
+interface DeliveryAttempt {
+  destinationId: string
+  deliveryId: string
+  attemptId: string
+  attemptNumber: number
+  revision: number
+  attemptedAt: TimeObservation
+  outcome: DeliveryOutcome
+  acknowledgementLevel?: string
+  acknowledgedAt?: TimeObservation
+  evidenceRef?: string
+  providerReportedAt?: TimeObservation
+}
+
+interface OperationQuery {
+  scope: Scope
+  from: Instant
+  to: Instant
+  pageSize?: number
+  cursor?: string
+  actions?: readonly string[]
+  states?: readonly OperationState[]
+}
+
+interface OperationProgress {
+  total?: number
+  processed: number
+  completed: number
+  refused: number
+  uncertain: number
+  duplicates?: number
+  held?: number
+  disposed?: number
+}
+
+interface Operation {
+  id: string
+  requestId: string
+  scope: DiagnosticScope
+  action: string
+  target: string
+  revision: number
+  state: OperationState
+  code?: string
+  initiatedAt: TimeObservation
+  startedAt?: TimeObservation
+  observedAt: TimeObservation
+  completedAt?: TimeObservation
+  resultRef?: string
+  evidenceRef?: string
+  progress: OperationProgress
+  cancellable: boolean
+  nextCursor?: string
+}
+
+interface Command {
+  requestId: string
+  scope: Scope
+  purpose: string
+  reason?: string
+  expectedRevision?: number
+  approvalRef?: string
+}
+```
+
+Queries use half-open UTC intervals. Each filter's values are ORed and distinct filters are ANDed. The default order is descending time with descending scoped record ID as tie-breaker. The current authority and field permissions govern every result. Cursors bind the full authorised query, authority and policy revisions, session or producer context and snapshot cutoff. A changed binding is rejected. Destination filters require delivery authority; span requires a trace. Query limits, command identity and lifecycle behaviour remain as specified above. These interfaces do not grant access or replace a verified caller binding.
