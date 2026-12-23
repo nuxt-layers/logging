@@ -598,3 +598,8 @@ interface LoggingService {
 ```
 
 Validate command scope, purpose, stable request identity and current authority before each effect. Expected revision is mandatory where a mutable target is specified. Same scoped request identity and immutable input reconciles the original outcome; different input or initiator is a conflict. Provider rights require independently qualified provider evidence and do not imply completion of local rights, or conversely. Cancellation affects remaining work only and reports committed and uncertain effects. Status reads require operation-read authority and current authority over the underlying action.
+
+
+## Scheduler diagnostic source binding (version 1 target)
+
+Reuse LoggingService.submit/submitDurable/getReceipt and the registered DiagnosticDefinition/DiagnosticInput shape. Scheduler registers only stable source-owned codes with safe operation, scope, correlation, occurrence/attempt reference and bounded enumerated reason attributes; approved classification, retention, disclosure and preservation policies remain independently qualified. Map warning to warn, error/critical to error/fatal only as declared; eventId stable on retry, occurrenceTime the actual qualified observation (do not replace with receipt time), context.operation exact scheduler action, references opaque and permitted, category/purpose from admitted definition. Never include task payload, credentials, raw stack or exception. Pending/filtered/unavailable/uncertain are not accepted durable custody; accepted+committed and matching event ID/record ID proves Logging custody only. Logging does not satisfy Audit, Authorisation or procedure, and failure cannot reverse Scheduler committed state. No reverse service call or new API.
