@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "artefact": "logging",
+  "requirements": [
+    {
+      "id": "persistence",
+      "kind": "postgresql",
+      "port": "Scoped PostgreSQL-compatible pool for Logging-owned durable records and transactions",
+      "contract": "CONTRACT.md",
+      "compatibility": "Host-supplied isolated pool; exact public binding remains to be specified",
+      "optional": false,
+      "failureBehavior": "Refuse durable confirmation and report qualified unavailability or uncertainty"
+    },
+    {
+      "id": "local-destination",
+      "kind": "diagnostic-destination",
+      "port": "Bounded approved local diagnostic destination",
+      "contract": "CONTRACT.md",
+      "compatibility": "Scoped policy-permitted destination with qualified acknowledgement; exact binding remains to be specified",
+      "optional": false,
+      "failureBehavior": "Isolate delivery failure and report qualified backlog"
+    },
+    {
+      "id": "key-provider",
+      "kind": "key-provider",
+      "port": "Trusted key-provider operations",
+      "contract": "CONTRACT.md",
+      "compatibility": "Host-supplied approved key operations; exact binding remains to be reconciled",
+      "optional": false,
+      "failureBehavior": "Block effects requiring unavailable protection"
+    }
+  ]
+}
