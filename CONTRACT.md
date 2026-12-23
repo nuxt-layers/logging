@@ -235,4 +235,7 @@ The scheduler registers bounded named handlers for retention and temporary archi
 
 Operational settings are managed in Settings; locked values and provider references are read-only or lead to the responsible authorised host/Configuration surface. Do not represent these targets as operational evidence.
 
+## Temporal Gateway producer facet
 
+the host binds Logging's producer declaration and submit/submitDurable/getReceipt contract; map warning to warn and critical to fatal, retain info/error. Generate stable eventId per fact, category operational, source temporal-gateway, definition version 1, approved purpose/classification/retention/disclosure/preservation reference and occurrence-time evidence. No qualified occurrence time: only a bounded local degraded diagnostic, or source-authorised host observed time explicitly marked unknown; no fabricated source time. No diagnostic is a custody receipt or authority.
+Gateway uses the existing LoggingService signatures unchanged; source binds stable eventId, versioned definitions, scoped context and approved policies before submit; no new producer interface, no unqualified time presented as verified, no change to existing Booking semantics.
