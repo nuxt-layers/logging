@@ -137,10 +137,14 @@
       "purpose": "Versioned capability contract not published; UI component contract exists. Reusable public components."
     },
     {
-      "capability": "UuidGenerator",
+      "capability": "UUIDGenerator",
       "contractVersion": "1",
       "optional": false,
-      "purpose": "Allocate collision-resistant UUIDv4 opaque Logging-owned IDs without disclosing creation time."
+      "purpose": "Allocate collision-resistant UUIDv4 opaque Logging-owned IDs without disclosing creation time.",
+      "interfaces": [
+        "generate-uuid",
+        "validate-uuid"
+      ]
     },
     {
       "capability": "Workflow",
