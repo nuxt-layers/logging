@@ -625,3 +625,33 @@ The existing LoggingService.submit(DiagnosticInput), submitDurable and getReceip
 | fatal | integrity-violation, detector-compromised, unauthorised-disclosure |
 
 Prefix each code with content-security. Source definition category = operational-diagnostic; classification = restricted; purpose = technical-operation. Declare operations from Content Security's 25 named commands/queries plus initialise, readiness, relay, shutdown, due-work, expiry, cleanup, reconcile, qualify, retention. Allowed numeric attributes durationMs and count 0..9007199254740991; state is a declared JobState/Validity/check outcome token, error a declared Content Security error code incl unclassified; detectorVersion optional only if enumerated in approved definition. No arbitrary string attributes. Use source-authorised ResourceReference for exact opaque scoped target only, correlationId, validated occurrenceTime and occurrenceTimeEvidence; producer identity and tenant/installation partition are independently bound by trusted current composition, never fabricated group. Use actual approved retention/disclosure/preservation policy references, expiresAt and explicit destination IDs (empty unless approved). Missing approved definition/policy means refusal/degraded native signals. No content, digest, filename, actual URL, free text, score, credential, or scanner payload. Source warning/critical become warn/fatal without changing source error severity. Only accepted+committed with recordId establishes Logging custody; pending/filtered/unknown do not. getReceipt uses original stable eventId, conflicting immutable payload rejected. Unavailable logging never reverses committed assessment, supplies clearance or replaces required Audit; bounded non-recursive health failure. This is a documented target producer binding; implementation remains unaccepted.
+
+
+## Process source cooperation facet (target compatibility 1)
+
+These are additive, server-only, compatibility-1 target projections of this owner's existing public service, not a replacement contract, new runtime dependency on Process, new HTTP route, new permission, alternative owner, or claim of implementation. The source's context and reference types are structural projections; a recipient validates them, does not trust request values or widen scope. The source event identifies the registered workload and current actor/authority independently; authenticate the invoking workload, re-establish current authority, deadline and purpose, validate the exact source, subject, scope, revision and allowed operation using owner-public bindings. Source Scope remains the actual source scope; provider-owned references use their actual context and a separately qualified association to the source; do not fabricate a tenant/group, elevate personal use to installation, or assume scope from identity, a UUID, role, membership or reference. Tenant-wide uses the exact independently verified tenant and authority anchor only; personal uses the permanent group and its actual tenant or null. An optional mode unsupported in the actual scope refuses; mandatory unavailable operations fail closed. Scope, revision, observedAt, validUntil and provenance on verified query results reflect independently qualified current facts; partial, stale, denied or unrepresentable facts do not become confirmed. Safe codes only; no sensitive data or protected existence in refusal. Command UUID is stable, exact input and source fingerprint; same identity and content reconciles original result, conflicting identity refuses, unknown is reconciled before any repeat. Provider implementation owns this projection and native mapping; host only supplies composed owner projection, never access, retry, data or business mappings.
+
+The following projection is supplied by the owner through its composed service, retaining the native target's operations and behaviour.
+
+```ts
+export type ProcessSourceScope =
+  | { installationId: string; kind: 'installation' }
+  | { installationId: string; kind: 'tenant'; tenantId: string }
+  | { installationId: string; kind: 'group'; tenantId: string; groupId: string }
+  | { installationId: string; kind: 'personal'; tenantId: string | null; groupId: string }
+export type ProcessSourceRef = { owner: string; type: string; id: string; scope: ProcessSourceScope; revision?: string }
+export type ProcessBindingCall<E> = { event: E; scope: ProcessSourceScope; purpose: string; correlationId: string; deadline: string; signal?: AbortSignal }
+export type ProcessQualification<T> =
+  | { status: 'verified'; value: T; scope: ProcessSourceScope; source: ProcessSourceRef; revision: string; observedAt: string; validUntil: string }
+  | { status: 'refused' | 'unavailable' | 'unknown'; code: string }
+export type ProcessBindingCommand = { commandId: string; expectedRevision?: string; source: ProcessSourceRef }
+export type ProcessBindingReceipt<T> =
+  | { status: 'committed'; value: T; receipt: ProcessSourceRef; revision: string }
+  | { status: 'pending' | 'unknown'; reconciliation: ProcessSourceRef; code: string }
+  | { status: 'refused'; code: string }
+export interface ProcessLoggingFacet<E> {
+  submitProcessDiagnostic(c: ProcessBindingCall<E>, i: { eventId: string; code: 'process.validation-failed'|'process.capacity-rejected'|'process.dependency-unavailable'|'process.request-retry'|'process.result-unknown'|'process.relay-lag'|'process.work-exhausted'|'process.storage-failed'|'process.invariant-failed'|'process.readiness-changed'|'process.recovery-started'|'process.recovery-completed'; operation: string; durationMs?: number; resultClass: string; occurredAt: string }): Promise<ProcessBindingReceipt<{ diagnostic: ProcessSourceRef }>>
+}
+```
+
+Project LoggingService.submit/submitDurable/getReceipt with immutable registered code definitions and actual source scope, correlation, technical outcome, duration and approved severity. No evidence values, actor IDs, request payload, raw error or subject ref. Unknown or unavailable does not change Process commitment; no recursive diagnostics.
