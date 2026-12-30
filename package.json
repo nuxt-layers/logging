@@ -1,0 +1,8 @@
+{
+  "name": "@nuxt-layers/logging",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Nuxt layer / capability module for logging",
+  "license": "UNLICENSED"
+}
