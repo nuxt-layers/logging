@@ -1,0 +1,464 @@
+{
+  "schemaVersion": 1,
+  "profile": "conceptual",
+  "id": "logging",
+  "name": "Logging",
+  "description": "Owns the non-blocking technical diagnostic lifecycle, durable persistence, governed delivery and recovery, scoped queries, retention and protected archive portability, with optional embeddable administration; not Audit custody.",
+  "kind": "service",
+  "subtype": "service",
+  "classification": "foundation",
+  "ownership": "technical",
+  "designRecord": "docs/services/logging/services-record.md",
+  "provides": [
+    {
+      "id": "administration-workspace",
+      "type": "presentation",
+      "description": "Optional embeddable administration workspace and six independently consumable screens, also available through configurable default routes."
+    },
+    {
+      "id": "archive-management",
+      "type": "service",
+      "description": "Governed export, import and retrieval."
+    },
+    {
+      "id": "delivery-management",
+      "type": "service",
+      "description": "Destination attempts, checks, retry, reconciliation and qualified provider rights."
+    },
+    {
+      "id": "destination-binding",
+      "type": "service",
+      "description": "Scoped approved destination delivery, acknowledgement, capability checks, reconciliation and rights ports."
+    },
+    {
+      "id": "diagnostic-definitions",
+      "type": "data",
+      "description": "Versioned producer-owned diagnostic definitions, activation and authorised definition projections."
+    },
+    {
+      "id": "diagnostic-health",
+      "type": "query",
+      "description": "Scoped readiness, observed counts, filtering/loss, throttling, latency and backlog."
+    },
+    {
+      "id": "diagnostic-intake",
+      "type": "service",
+      "description": "Bounded single/batch non-blocking submission, explicit durable confirmation and optional source-owned outbox hand-off."
+    },
+    {
+      "id": "diagnostic-query",
+      "type": "service",
+      "description": "Scoped structured queries, correlation and trace references, detail and permitted lifecycle history."
+    },
+    {
+      "id": "diagnostic-receipt",
+      "type": "query",
+      "description": "Scoped originating-producer receipt retrieval."
+    },
+    {
+      "id": "diagnostic-summary",
+      "type": "query",
+      "description": "Authorised time buckets, groupings, qualified totals, freshness and coverage."
+    },
+    {
+      "id": "error-definitions",
+      "type": "errors",
+      "description": "Versioned Logging-owned error catalogue, message references and qualified retry and disclosure mappings."
+    },
+    {
+      "id": "event-relay",
+      "type": "service",
+      "description": "Scoped committed lifecycle event claims, durable custody acknowledgement and checkpoint reconciliation."
+    },
+    {
+      "id": "help-resources",
+      "type": "data",
+      "description": "Version-compatible native Logging help topics, metadata, context references and language variants for Help presentation."
+    },
+    {
+      "id": "internationalisation-resources",
+      "type": "data",
+      "description": "Version-compatible namespaced interface message catalogues and translations, including accessible wording and error message references."
+    },
+    {
+      "id": "lifecycle-events",
+      "type": "event",
+      "description": "Versioned committed Logging-owned lifecycle facts with scoped references, qualified outcomes and individual time provenance."
+    },
+    {
+      "id": "lifecycle-management",
+      "type": "service",
+      "description": "Retention, restriction and release, erasure and qualified provider rights."
+    },
+    {
+      "id": "logging-http",
+      "type": "http-api",
+      "description": "Optional protected HTTP transport for the typed service."
+    },
+    {
+      "id": "operation-control",
+      "type": "service",
+      "description": "Authorised bounded recovery and cancellation of eligible outstanding work with qualified outcomes."
+    },
+    {
+      "id": "operation-status",
+      "type": "query",
+      "description": "Authorised operation history and individual qualified command outcomes."
+    },
+    {
+      "id": "policy-management",
+      "type": "service",
+      "description": "Effective named settings, revision and authorised change requests."
+    },
+    {
+      "id": "presentation-access",
+      "type": "query",
+      "description": "IAM-qualified GUI access projection."
+    },
+    {
+      "id": "sink-status",
+      "type": "service",
+      "description": "Permitted destination status, health and observation coverage."
+    },
+    {
+      "id": "source-discovery",
+      "type": "query",
+      "description": "Purpose-specific authorised source and definition discovery."
+    },
+    {
+      "id": "task-handlers",
+      "type": "service",
+      "description": "Named authorised bounded scheduled handlers for retention, delivery recovery, diagnostic recovery, archive cleanup and protection migration; qualified idempotent outcomes."
+    }
+  ],
+  "requires": [
+    {
+      "id": "audit",
+      "interface": "evidence-intake",
+      "optional": true,
+      "rationale": "Independent accountable evidence and qualified receipt.",
+      "scope": "Operations requiring independent accountability",
+      "absenceMode": "Core diagnostics may continue where independent accountability is not required; block protected effects or release requiring unavailable Audit evidence."
+    },
+    {
+      "id": "authentication",
+      "interface": "authentication-assertion",
+      "optional": false,
+      "rationale": "Verified caller and producer assertions.",
+      "scope": "Core intake and protected access"
+    },
+    {
+      "id": "authorisation",
+      "interface": "access-decision",
+      "optional": false,
+      "rationale": "Authoritative scoped access decisions and delegation; Logging declares permissions and enforces supplied decisions without implementing permission evaluation.",
+      "scope": "Core intake and protected access"
+    },
+    {
+      "id": "clock",
+      "interface": "current-time",
+      "optional": false,
+      "rationale": "Current UTC instants through Clock, with quality and provenance from the trusted host time source.",
+      "scope": "Core operations"
+    },
+    {
+      "id": "clock",
+      "interface": "temporal-arithmetic",
+      "optional": false,
+      "rationale": "Compare instants and calculate retention thresholds and qualified diagnostic durations.",
+      "scope": "Core operations"
+    },
+    {
+      "id": "clock",
+      "interface": "temporal-formatting",
+      "optional": false,
+      "rationale": "Convert, format and serialise canonical times using explicit effective locale, zone and format.",
+      "scope": "Presentation and interchange"
+    },
+    {
+      "id": "clock",
+      "interface": "temporal-validation",
+      "optional": false,
+      "rationale": "Validate canonical occurrence, expiry and query instants and supported interchange values.",
+      "scope": "Core operations"
+    },
+    {
+      "id": "configuration",
+      "optional": true,
+      "rationale": "Approved effective values, revisions and authorised changes.",
+      "scope": "Configuration provider",
+      "absenceMode": "Use approved host-supplied settings; block unauthorised changes."
+    },
+    {
+      "id": "cryptographic",
+      "optional": false,
+      "rationale": "Application-level encryption, authenticated integrity, archive signatures and versioned key envelopes."
+    },
+    {
+      "id": "error-normalisation",
+      "optional": false,
+      "rationale": "Consume pure error definition validation, classification and sanitised projections for Logging-owned failures; Logging retains outcome and retry authority.",
+      "scope": "Logging error handling"
+    },
+    {
+      "id": "identity",
+      "interface": "standing-query",
+      "optional": false,
+      "rationale": "Trusted principal and producer standing within authorised scope.",
+      "scope": "Core intake and protected access"
+    },
+    {
+      "id": "integrations",
+      "interface": "provider-operation",
+      "optional": true,
+      "rationale": "Managed external diagnostic delivery through approved scoped connections and provider operations; Integrations owns remote authentication, mapping, technical acknowledgement and reconciliation.",
+      "scope": "Managed external destinations",
+      "absenceMode": "Disable the affected external destination and report qualified delivery/backlog; no credential or vendor workaround."
+    },
+    {
+      "id": "legal-compliance",
+      "interface": "qualified-constraint",
+      "optional": true,
+      "rationale": "Applicable legal constraints and preservation decisions.",
+      "scope": "Where legal or preservation authority is required",
+      "absenceMode": "Block affected processing or disposal when applicable legal or preservation authority cannot be verified; unaffected operations may continue only where applicability is established."
+    },
+    {
+      "id": "message-queue",
+      "optional": true,
+      "rationale": "Optional transport for committed Logging-owned source-side diagnostic outbox items; Message Queue owns custody, acknowledgement, redelivery, retry, quarantine and transport recovery.",
+      "scope": "Distributed intake",
+      "absenceMode": "Direct or configured HTTP remains available; report queue failure."
+    },
+    {
+      "id": "observability",
+      "interface": "signal-intake",
+      "optional": true,
+      "rationale": "Safe operational telemetry.",
+      "scope": "Operational telemetry",
+      "absenceMode": "Independent health reporting remains available."
+    },
+    {
+      "id": "privacy",
+      "optional": true,
+      "rationale": "Applicable processing, disclosure and retention constraints.",
+      "scope": "Where privacy requirements apply",
+      "absenceMode": "Block processing or disclosure requiring unavailable applicable Privacy authority; unaffected operations may continue only where applicability is established."
+    },
+    {
+      "id": "scheduler",
+      "optional": true,
+      "rationale": "Public task registration and invocation.",
+      "scope": "External execution",
+      "absenceMode": "Scheduled work unavailable unless a conforming execution provider is configured; bounded local processing and startup recovery remain available."
+    },
+    {
+      "id": "theme-manager",
+      "interface": "effective-theme",
+      "optional": true,
+      "rationale": "Mandatory effective theme for host application presentation, supplied through its public contract; headless Logging remains independent.",
+      "scope": "GUI enabled",
+      "absenceMode": "Headless Logging remains available; host application presentation must not be enabled without the effective theme required by ADR-0009."
+    },
+    {
+      "id": "ui",
+      "interface": "component-library",
+      "optional": true,
+      "rationale": "Reusable public components.",
+      "scope": "GUI enabled",
+      "absenceMode": "Headless Logging remains available; disable Logging presentation when the required public UI components are unavailable."
+    },
+    {
+      "id": "random-signature",
+      "interface": "generate-uuid",
+      "optional": false,
+      "rationale": "Allocate collision-resistant UUIDv4 opaque Logging-owned IDs without disclosing creation time.",
+      "scope": "Core allocation"
+    },
+    {
+      "id": "random-signature",
+      "interface": "validate-uuid",
+      "optional": false,
+      "rationale": "Validate canonical Logging-owned identifiers without interpreting external source IDs.",
+      "scope": "Core operation and record identity"
+    },
+    {
+      "id": "workflow",
+      "interface": "approval-outcome",
+      "optional": true,
+      "rationale": "Qualified approval outcomes.",
+      "scope": "External approval orchestration",
+      "absenceMode": "Use conforming approval authority or block affected operation."
+    }
+  ],
+  "relationships": [
+    {
+      "target": "audit",
+      "type": "interface-consumption",
+      "interface": "evidence-intake",
+      "rationale": "Declared public provider contract under the applicability and absence rules in the Logging conceptual specification, §5."
+    },
+    {
+      "target": "authentication",
+      "type": "interface-consumption",
+      "interface": "authentication-assertion",
+      "rationale": "Declared public provider contract under the applicability and absence rules in the Logging conceptual specification, §5."
+    },
+    {
+      "target": "authorisation",
+      "type": "interface-consumption",
+      "interface": "access-decision",
+      "rationale": "Consume authoritative access decisions through the public contract and enforce them within Logging."
+    },
+    {
+      "target": "clock",
+      "type": "interface-consumption",
+      "interface": "current-time",
+      "rationale": "Declared public provider contract under the applicability and absence rules in the Logging conceptual specification, §5."
+    },
+    {
+      "target": "clock",
+      "type": "interface-consumption",
+      "interface": "temporal-arithmetic",
+      "rationale": "Compare instants and calculate retention thresholds and qualified diagnostic durations."
+    },
+    {
+      "target": "clock",
+      "type": "interface-consumption",
+      "interface": "temporal-formatting",
+      "rationale": "Convert, format and serialise canonical times using explicit effective locale, zone and format."
+    },
+    {
+      "target": "clock",
+      "type": "interface-consumption",
+      "interface": "temporal-validation",
+      "rationale": "Validate canonical occurrence, expiry and query instants and supported interchange values."
+    },
+    {
+      "target": "configuration",
+      "type": "interface-consumption",
+      "rationale": "Declared public provider contract under the applicability and absence rules in the Logging conceptual specification, §5."
+    },
+    {
+      "target": "cryptographic",
+      "type": "interface-consumption",
+      "rationale": "Consume the foundational library's documented public contract directly; Logging retains protection purpose and lifecycle authority."
+    },
+    {
+      "target": "error-normalisation",
+      "type": "interface-consumption",
+      "rationale": "Consume the library's pure public error-normalisation contract; preserve source-owned error definitions and qualified outcomes."
+    },
+    {
+      "target": "help",
+      "type": "information-exchange",
+      "rationale": "Logging contributes native help resources and neutral context keys through public declarations and generic UI markers; the host independently composes Help presentation. No Logging-to-Help contract or runtime dependency."
+    },
+    {
+      "target": "identity",
+      "type": "interface-consumption",
+      "interface": "standing-query",
+      "rationale": "Declared public provider contract under the applicability and absence rules in the Logging conceptual specification, §5."
+    },
+    {
+      "target": "integrations",
+      "type": "interface-consumption",
+      "interface": "provider-operation",
+      "rationale": "Managed external diagnostic delivery through approved scoped connections and provider operations; Integrations owns remote authentication, mapping, technical acknowledgement and reconciliation."
+    },
+    {
+      "target": "legal-compliance",
+      "type": "interface-consumption",
+      "interface": "qualified-constraint",
+      "rationale": "Declared public provider contract under the applicability and absence rules in the Logging conceptual specification, §5."
+    },
+    {
+      "target": "message-queue",
+      "type": "interface-consumption",
+      "rationale": "Public contract integration for Logging-owned committed source outbox items; Message Queue retains transport ownership and uses an independent diagnostic submission path."
+    },
+    {
+      "target": "observability",
+      "type": "interface-consumption",
+      "interface": "signal-intake",
+      "rationale": "Declared public provider contract under the applicability and absence rules in the Logging conceptual specification, §5."
+    },
+    {
+      "target": "privacy",
+      "type": "interface-consumption",
+      "rationale": "Declared public provider contract under the applicability and absence rules in the Logging conceptual specification, §5."
+    },
+    {
+      "target": "reporting",
+      "type": "information-exchange",
+      "rationale": "Authorised consumers obtain Logging-owned data through public interfaces; no required runtime provider."
+    },
+    {
+      "target": "scheduler",
+      "type": "interface-consumption",
+      "rationale": "Declared public provider contract under the applicability and absence rules in the Logging conceptual specification, §5."
+    },
+    {
+      "target": "search",
+      "type": "information-exchange",
+      "rationale": "Authorised consumers obtain Logging-owned data through public interfaces; no required runtime provider."
+    },
+    {
+      "target": "theme-manager",
+      "type": "interface-consumption",
+      "interface": "effective-theme",
+      "rationale": "Declared public provider contract under the applicability and absence rules in the Logging conceptual specification, §5."
+    },
+    {
+      "target": "ui",
+      "type": "interface-consumption",
+      "interface": "component-library",
+      "rationale": "Declared public provider contract under the applicability and absence rules in the Logging conceptual specification, §5."
+    },
+    {
+      "target": "random-signature",
+      "type": "interface-consumption",
+      "interface": "generate-uuid",
+      "rationale": "Allocate collision-resistant UUIDv4 opaque Logging-owned IDs without disclosing creation time."
+    },
+    {
+      "target": "random-signature",
+      "type": "interface-consumption",
+      "interface": "validate-uuid",
+      "rationale": "Validate canonical Logging-owned identifiers without interpreting external source IDs."
+    },
+    {
+      "target": "workflow",
+      "type": "interface-consumption",
+      "interface": "approval-outcome",
+      "rationale": "Declared public provider contract under the applicability and absence rules in the Logging conceptual specification, §5."
+    }
+  ],
+  "governingDecisions": [
+    "ADR-0001",
+    "ADR-0002",
+    "ADR-0004",
+    "ADR-0008",
+    "ADR-0009",
+    "ADR-0010",
+    "ADR-0011",
+    "ADR-0012",
+    "ADR-0016",
+    "ADR-0017",
+    "ADR-0018",
+    "ADR-0019",
+    "ADR-0020",
+    "ADR-0022"
+  ],
+  "unresolvedRelationships": [],
+  "presentation": "optional",
+  "implementation": [
+    "typescript",
+    "nuxt-layer"
+  ],
+  "deployment": [
+    "in-process",
+    "standalone",
+    "worker"
+  ]
+}
